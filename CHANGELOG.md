@@ -9,6 +9,35 @@ History before this file is in `git log`.
 
 ## [Unreleased]
 
+**Breaking:** the punch time is `punched_at` everywhere it leaves the
+process. ADR 0008 rule 3 in platform-docs, as amended 2026-12-10, bans the
+generic `occurred_at` from every NATS payload: a time is `ts` or it has a
+domain name, as `completed_at` and `recorded_at` already do.
+
+### Breaking
+
+| Where | Before | After |
+|---|---|---|
+| `timeclock.punch` command, and its reply | `occurred_at` | `punched_at` |
+| `KIOSK_STATE` `punch.{user_code}` value | `occurred_at` | `punched_at` |
+| `POST /api/kiosk/timeclock/admin-punch` and the controller's `timeclock/punch` body | `occurred_at` | `punched_at` |
+| Punch responses and `GET /api/kiosk/timeclock/history` rows | `occurred_at` | `punched_at` |
+| `reports/timeclock.csv`, first column | `occurred_at` | `punched_at` |
+
+- `evt.timeclock.punch` is unchanged: its punch time was already `ts`.
+- The `time_punches` column keeps its name, `occurred_at`, so there is no
+  migration.
+- **Upgrade the controller and every kiosk node together,** as for the 0.2.0
+  subject change. A `punch.*` value written before the upgrade has no
+  `punched_at`, so the controller replaces it with the next punch it projects,
+  whatever that punch's time. To rewrite every worker's state at once, ask
+  each kiosk node to publish its punches again after the upgrade:
+  `POST /api/controller/kiosks/{code}/timeclock/republish` on the controller,
+  or `POST /api/kiosk/timeclock/republish` on the node. Until then, a node's
+  clocked-in checks use its own ledger, because the replica holds no time:
+  a worker who clocked in at another kiosk looks clocked out at this one.
+- **Payroll imports** that read the CSV header by name need `punched_at`.
+
 ## [0.2.0] - 2026-11-22
 
 **Breaking:** the six KV buckets are two, `KIOSK_CATALOG` and `KIOSK_STATE`,

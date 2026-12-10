@@ -1947,8 +1947,8 @@ const lifecycleColumns = computed<ColumnDef[]>(() => {
               </td>
             </tr>
             <tr v-for="p in tcHistory?.punches ?? []" :key="p.punch_id" class="hover:bg-slate-800/40">
-              <td class="px-4 py-2.5 tabular-nums text-slate-300" :title="p.occurred_at">
-                {{ formatDateTime(p.occurred_at) }}
+              <td class="px-4 py-2.5 tabular-nums text-slate-300" :title="p.punched_at">
+                {{ formatDateTime(p.punched_at) }}
               </td>
               <td class="px-4 py-2.5 text-slate-100">
                 {{ p.user_name }} <span class="text-slate-500 font-mono text-xs">{{ p.user_code }}</span>

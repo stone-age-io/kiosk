@@ -269,7 +269,7 @@ func (h *Handlers) TimeclockForemanOptions(re *core.RequestEvent) error {
 // are admin-only powers.
 //
 //	POST /api/kiosk/timeclock/admin-punch  (admin auth required)
-//	body: { user_code, direction, reason, occurred_at?, force? }
+//	body: { user_code, direction, reason, punched_at?, force? }
 func (h *Handlers) TimeclockAdminPunch(re *core.RequestEvent) error {
 	if err := h.timeclockGate(re); err != nil {
 		return err
@@ -281,7 +281,7 @@ func (h *Handlers) TimeclockAdminPunch(re *core.RequestEvent) error {
 		UserCode   string `json:"user_code"`
 		Direction  string `json:"direction"`
 		Reason     string `json:"reason"`
-		OccurredAt string `json:"occurred_at"`
+		OccurredAt string `json:"punched_at"`
 		Force      bool   `json:"force"`
 		JobCode    string `json:"job_code"`
 		Note       string `json:"note"`
@@ -302,7 +302,7 @@ func (h *Handlers) TimeclockAdminPunch(re *core.RequestEvent) error {
 	if body.OccurredAt != "" {
 		t, err := time.Parse(time.RFC3339, body.OccurredAt)
 		if err != nil {
-			return re.BadRequestError("occurred_at must be RFC3339", err)
+			return re.BadRequestError("punched_at must be RFC3339", err)
 		}
 		in.OccurredAt = t
 	}

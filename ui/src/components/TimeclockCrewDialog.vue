@@ -61,7 +61,7 @@ async function punch(member: TimeclockCrewMember) {
       direction: member.clocked_in ? 'out' : 'in',
     })
     member.clocked_in = res.clocked_in
-    member.since = res.occurred_at
+    member.since = res.punched_at
   } catch (e) {
     if (e instanceof ApiError && e.status === 409) {
       const data = e.data as PunchConflict | null

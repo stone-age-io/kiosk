@@ -32,7 +32,7 @@ type timeclockPunchCommandPayload struct {
 	UserCode          string `json:"user_code"`
 	Direction         string `json:"direction"`
 	Reason            string `json:"reason"`
-	OccurredAt        string `json:"occurred_at,omitempty"`
+	OccurredAt        string `json:"punched_at,omitempty"`
 	Force             bool   `json:"force,omitempty"`
 	JobCode           string `json:"job_code,omitempty"`
 	Note              string `json:"note,omitempty"`
@@ -43,7 +43,7 @@ type timeclockPunchCommandPayload struct {
 // admin-punch endpoint; the kiosk's funnel enforces them.
 //
 //	POST /api/controller/kiosks/{code}/timeclock/punch
-//	body: { user_code, direction, reason, occurred_at?, force? }
+//	body: { user_code, direction, reason, punched_at?, force? }
 func (h *Handlers) TimeclockPunch(nc *nats.Conn, reg *HeartbeatRegistry) func(*core.RequestEvent) error {
 	return func(re *core.RequestEvent) error {
 		if err := h.requireAdmin(re); err != nil {
@@ -57,7 +57,7 @@ func (h *Handlers) TimeclockPunch(nc *nats.Conn, reg *HeartbeatRegistry) func(*c
 			UserCode   string `json:"user_code"`
 			Direction  string `json:"direction"`
 			Reason     string `json:"reason"`
-			OccurredAt string `json:"occurred_at"`
+			OccurredAt string `json:"punched_at"`
 			Force      bool   `json:"force"`
 			JobCode    string `json:"job_code"`
 			Note       string `json:"note"`
@@ -67,7 +67,7 @@ func (h *Handlers) TimeclockPunch(nc *nats.Conn, reg *HeartbeatRegistry) func(*c
 		}
 		if body.OccurredAt != "" {
 			if _, err := time.Parse(time.RFC3339, body.OccurredAt); err != nil {
-				return re.BadRequestError("occurred_at must be RFC3339", err)
+				return re.BadRequestError("punched_at must be RFC3339", err)
 			}
 		}
 

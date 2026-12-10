@@ -35,7 +35,7 @@ type TimeclockQueryOptions struct {
 // paired intervals.
 type PunchExportRow struct {
 	PunchID      string    `json:"punch_id"`
-	OccurredAt   time.Time `json:"occurred_at"`
+	OccurredAt   time.Time `json:"punched_at"`
 	RecordedAt   time.Time `json:"recorded_at"`
 	UserID       string    `json:"user_id"`
 	UserCode     string    `json:"user_code"`
@@ -180,7 +180,7 @@ func WriteTimeclockCSV(w io.Writer, rows []PunchExportRow) error {
 	defer cw.Flush()
 
 	if err := cw.Write([]string{
-		"occurred_at", "user_code", "user_name", "direction",
+		"punched_at", "user_code", "user_name", "direction",
 		"source", "recorded_by", "reason", "force",
 		"kiosk_code", "location_code", "recorded_at", "punch_id",
 		"job_code", "note",

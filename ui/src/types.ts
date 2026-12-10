@@ -75,7 +75,7 @@ export interface PunchResult {
   user_code: string
   user_name: string
   direction: 'in' | 'out'
-  occurred_at: string
+  punched_at: string
   recorded_at: string
   source: 'self' | 'foreman' | 'admin' | 'controller_admin'
   clocked_in: boolean
@@ -107,7 +107,7 @@ export interface TimeclockCrewOptions {
 // One raw punch as returned by the history endpoints / exported to CSV.
 export interface TimePunchRow {
   punch_id: string
-  occurred_at: string
+  punched_at: string
   recorded_at: string
   user_id: string
   user_code: string

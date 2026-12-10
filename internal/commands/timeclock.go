@@ -29,7 +29,7 @@ type timeclockPunchRequest struct {
 	UserCode          string `json:"user_code"`
 	Direction         string `json:"direction"`
 	Reason            string `json:"reason"`
-	OccurredAt        string `json:"occurred_at,omitempty"` // RFC3339; empty = now
+	OccurredAt        string `json:"punched_at,omitempty"` // RFC3339; empty = now
 	Force             bool   `json:"force,omitempty"`
 	JobCode           string `json:"job_code,omitempty"`
 	Note              string `json:"note,omitempty"`
@@ -69,7 +69,7 @@ func (d *Dispatcher) handleTimeclockPunch(_ context.Context, payload []byte) Rep
 	if req.OccurredAt != "" {
 		t, err := time.Parse(time.RFC3339, req.OccurredAt)
 		if err != nil {
-			return Reply{Success: false, Error: "occurred_at must be RFC3339: " + err.Error()}
+			return Reply{Success: false, Error: "punched_at must be RFC3339: " + err.Error()}
 		}
 		in.OccurredAt = t
 	}

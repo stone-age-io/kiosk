@@ -207,7 +207,7 @@ async function punch(direction: 'in' | 'out', acknowledge = false) {
     })
     lastPunch.value = res
     if (direction === 'in') jobCode.value = ''
-    status.value = { ...status.value, clocked_in: res.clocked_in, since: res.occurred_at }
+    status.value = { ...status.value, clocked_in: res.clocked_in, since: res.punched_at }
     void refreshTodaySeconds(status.value.user_code)
     armClose(SUCCESS_CLOSE_MS, true)
   } catch (e) {
@@ -297,7 +297,7 @@ function formatClock(iso?: string): string {
           >
             {{ lastPunch.direction === 'in' ? 'Clocked in' : 'Clocked out' }}
           </p>
-          <p class="text-lg text-slate-400">{{ formatClock(lastPunch.occurred_at) }}</p>
+          <p class="text-lg text-slate-400">{{ formatClock(lastPunch.punched_at) }}</p>
           <p v-if="todaySeconds > 0" class="text-base text-slate-500 tabular-nums">
             {{ formatDuration(todaySeconds) }} today
           </p>

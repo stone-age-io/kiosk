@@ -103,7 +103,7 @@ type PunchResult struct {
 	UserCode   string    `json:"user_code"`
 	UserName   string    `json:"user_name"`
 	Direction  string    `json:"direction"`
-	OccurredAt time.Time `json:"occurred_at"`
+	OccurredAt time.Time `json:"punched_at"`
 	RecordedAt time.Time `json:"recorded_at"`
 	Source     string    `json:"source"`
 	ClockedIn  bool      `json:"clocked_in"`
@@ -160,7 +160,7 @@ func PerformPunch(app core.App, fleet *Fleet, checkoutFleet *CheckoutFleet, rule
 		return nil, fmt.Errorf("reason is required for %s punches", in.Source)
 	}
 	if !adminSource && !in.OccurredAt.IsZero() {
-		return nil, fmt.Errorf("only admin punches may set occurred_at; %s punches are stamped now", in.Source)
+		return nil, fmt.Errorf("only admin punches may set punched_at; %s punches are stamped now", in.Source)
 	}
 	// in.Force is intentionally NOT gated on source: it bypasses only the
 	// open-checkouts block below (alternation/backdating remain admin-only), so
@@ -171,7 +171,7 @@ func PerformPunch(app core.App, fleet *Fleet, checkoutFleet *CheckoutFleet, rule
 	if in.OccurredAt.IsZero() {
 		occurredAt = now
 	} else if occurredAt.After(now.Add(futureSkew)) {
-		return nil, fmt.Errorf("occurred_at %s is in the future", occurredAt.Format(time.RFC3339))
+		return nil, fmt.Errorf("punched_at %s is in the future", occurredAt.Format(time.RFC3339))
 	}
 	// PB DateTime stores ms; this value also rides the punch event to the
 	// controller and back via the punch replica. One precision

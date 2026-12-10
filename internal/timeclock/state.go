@@ -51,7 +51,7 @@ const (
 type PunchStatePayload struct {
 	UserCode      string    `json:"user_code"`
 	ClockedIn     bool      `json:"clocked_in"`
-	OccurredAt    time.Time `json:"occurred_at"`
+	OccurredAt    time.Time `json:"punched_at"`
 	SourcePunchID string    `json:"source_punch_id"`
 }
 
@@ -203,8 +203,8 @@ func (f *CheckoutFleet) RowsForOtherKiosks(userCode, selfKioskCode string) []Ope
 // State is the merged clocked-in view for one user.
 type State struct {
 	ClockedIn  bool      `json:"clocked_in"`
-	OccurredAt time.Time `json:"occurred_at"` // zero when the user has never punched anywhere
-	Origin     string    `json:"origin"`      // "local" | "fleet" | "" (never punched)
+	OccurredAt time.Time `json:"punched_at"` // zero when the user has never punched anywhere
+	Origin     string    `json:"origin"`     // "local" | "fleet" | "" (never punched)
 }
 
 // LatestPunch returns the user's most recent punch row by occurred_at

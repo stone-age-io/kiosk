@@ -187,7 +187,7 @@ async function punch(direction: 'in' | 'out', acknowledge = false) {
     lastPunch.value = res
     if (direction === 'in') jobCode.value = ''
     note.value = ''
-    status.value = { ...status.value, clocked_in: res.clocked_in, since: res.occurred_at }
+    status.value = { ...status.value, clocked_in: res.clocked_in, since: res.punched_at }
     void loadSummary()
   } catch (e) {
     if (e instanceof ApiError && e.status === 409) {
@@ -497,7 +497,7 @@ const recentJobCodes = computed(() => {
               >
                 {{ lastPunch.direction === 'in' ? 'Clocked in' : 'Clocked out' }}
               </p>
-              <p class="text-base text-slate-400">{{ formatClock(lastPunch.occurred_at) }}</p>
+              <p class="text-base text-slate-400">{{ formatClock(lastPunch.punched_at) }}</p>
             </div>
 
             <span

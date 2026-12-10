@@ -1,5 +1,5 @@
 <!-- TimeclockPunchDialog records an admin manual/corrective punch:
-     backdating (occurred_at) and force clock-out are admin-only powers and
+     backdating (punched_at) and force clock-out are admin-only powers and
      a reason is always required — the funnel rejects without one. On the
      kiosk it posts to the local admin-punch endpoint; on the controller it
      proxies a timeclock.punch command to the selected kiosk (kiosks are the
@@ -94,7 +94,7 @@ async function postPunch(dir: 'in' | 'out', occurredISO: string | null, useForce
     reason: reason.value.trim(),
     force: useForce,
   }
-  if (occurredISO) body.occurred_at = occurredISO
+  if (occurredISO) body.punched_at = occurredISO
   return api.post<PunchResult>(path.value, body)
 }
 
