@@ -92,3 +92,28 @@ func TestControllerNotifier_ReceiptDedupes(t *testing.T) {
 	}
 	t.Fatalf("dedupe row never appeared for tx-smoke-1 — controller notifier wiring is broken")
 }
+
+// TestFillReceiptUser pins ADR 0010 rule 7 at the controller: the kiosk sends
+// the worker by code, and the receipt gets the name and email from the
+// controller's own users.
+func TestFillReceiptUser(t *testing.T) {
+	app := setupApp(t)
+	seedUser(t, app, "EMP-7", "Rosa")
+
+	ctx := notifications.ReceiptContext{User: notifications.UserInfo{ID: "kiosk-local-id", Code: "EMP-7"}}
+	if err := fillReceiptUser(app, &ctx); err != nil {
+		t.Fatalf("fill: %v", err)
+	}
+	if ctx.User.Name != "Rosa" || ctx.User.Email != "EMP-7@example.com" {
+		t.Errorf("known code: got name %q email %q", ctx.User.Name, ctx.User.Email)
+	}
+
+	// An older kiosk still sends the name and email; an unknown code keeps them.
+	old := notifications.ReceiptContext{User: notifications.UserInfo{Code: "EMP-GONE", Name: "Sam", Email: "sam@example.com"}}
+	if err := fillReceiptUser(app, &old); err != nil {
+		t.Fatalf("fill unknown: %v", err)
+	}
+	if old.User.Name != "Sam" || old.User.Email != "sam@example.com" {
+		t.Errorf("unknown code: got name %q email %q", old.User.Name, old.User.Email)
+	}
+}

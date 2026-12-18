@@ -27,6 +27,10 @@ const (
 // Keys + types of the returned map are part of the wire contract with the
 // controller's aggregator (internal/controller/consumer.go's EventPayload).
 // Payload key changes here require matching changes there.
+//
+// A person goes on the wire by id and code, never by name (ADR 0010 rule 7 in
+// platform-docs): an event may be kept by a history service, and whoever
+// needs the name looks it up by code.
 
 // TransactionCompleteInput holds the fields needed to emit a
 // transaction.complete event.
@@ -38,7 +42,6 @@ type TransactionCompleteInput struct {
 	EnclosureID   string // optional enclosure_diff cabinet attribution; on the wire only when set
 	UserID        string
 	UserCode      string
-	UserName      string
 	UserGroup     string
 	StartedAt     time.Time
 	CompletedAt   time.Time
@@ -57,7 +60,6 @@ func BuildTransactionCompletePayload(in TransactionCompleteInput) map[string]any
 		"location_code":  in.LocationCode,
 		"user_id":        in.UserID,
 		"user_code":      in.UserCode,
-		"user_name":      in.UserName,
 		"user_group":     in.UserGroup,
 		"started_at":     in.StartedAt,
 		"completed_at":   in.CompletedAt,
@@ -263,7 +265,6 @@ type TimeclockPunchInput struct {
 	LocationCode       string
 	UserID             string
 	UserCode           string
-	UserName           string
 	Direction          string // "in" | "out"
 	OccurredAt         time.Time
 	Source             string // self | foreman | admin | controller_admin
@@ -287,7 +288,6 @@ func BuildTimeclockPunchPayload(in TimeclockPunchInput) map[string]any {
 		"location_code":         in.LocationCode,
 		"user_id":               in.UserID,
 		"user_code":             in.UserCode,
-		"user_name":             in.UserName,
 		"direction":             in.Direction,
 		"ts":                    TS(in.OccurredAt),
 		"source":                in.Source,

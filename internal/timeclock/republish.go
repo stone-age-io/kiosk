@@ -71,10 +71,6 @@ func RepublishPunches(app core.App, from, to string, publish func(subject string
 	}
 
 	for _, r := range recs {
-		userName := ""
-		if u, ferr := app.FindRecordById("users", r.GetString("user")); ferr == nil {
-			userName = u.GetString("name")
-		}
 		kioskCode := r.GetString("kiosk_code")
 		publish(events.TimeclockPunchSubject(kioskCode), events.BuildTimeclockPunchPayload(events.TimeclockPunchInput{
 			PunchID:            r.Id,
@@ -82,7 +78,6 @@ func RepublishPunches(app core.App, from, to string, publish func(subject string
 			LocationCode:       r.GetString("location_code"),
 			UserID:             r.GetString("user"),
 			UserCode:           r.GetString("user_code"),
-			UserName:           userName,
 			Direction:          r.GetString("direction"),
 			OccurredAt:         r.GetDateTime("occurred_at").Time(),
 			Source:             r.GetString("source"),

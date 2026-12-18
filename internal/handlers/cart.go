@@ -599,8 +599,14 @@ func (h *Handlers) CartCommit(re *core.RequestEvent) error {
 	// BuildReceiptContext does one extra users-table read for the email
 	// address; failures there log and drop the receipt without affecting
 	// the commit response.
+	//
+	// The published receipt names the worker by id and code only, because
+	// the event is on the kiosk's stream and may be kept by a history
+	// service (ADR 0010 rule 7 in platform-docs). The controller fills in the
+	// name and email from its own users.
 	if rc, berr := notifications.BuildReceiptContext(h.App, c, id, result, time.Now().UTC()); berr == nil {
 		if h.Cfg.Controller.Enabled {
+			rc.User.Name, rc.User.Email = "", ""
 			events.Publish(events.ReceiptTransactionSubject(id.KioskCode), rc)
 		} else if h.Notifier != nil {
 			h.Notifier.Send(notifications.EventTypeReceiptTransaction, rc)

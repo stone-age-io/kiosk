@@ -414,7 +414,6 @@ func Commit(app core.App, c *cart.Cart, id kioskctx.Identity, policy Policy, pub
 				EnclosureID:   c.EnclosureID,
 				UserID:        c.UserID,
 				UserCode:      c.UserCode,
-				UserName:      userRec.GetString("name"),
 				UserGroup:     cartUserGroupCode,
 				StartedAt:     c.StartedAt,
 				CompletedAt:   completedAt,

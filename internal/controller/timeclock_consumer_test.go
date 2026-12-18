@@ -36,7 +36,6 @@ func punchPayload(punchID string, occurredAt time.Time) EventPayload {
 		LocationCode: "WEST",
 		UserID:       "kiosk-local-user-id",
 		UserCode:     "EMP-9",
-		UserName:     "Pat",
 		Direction:    "in",
 		TS:           occurredAt,
 		Source:       timeclock.SourceSelf,

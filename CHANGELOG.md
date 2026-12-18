@@ -38,6 +38,21 @@ domain name, as `completed_at` and `recorded_at` already do.
   a worker who clocked in at another kiosk looks clocked out at this one.
 - **Payroll imports** that read the CSV header by name need `punched_at`.
 
+### Changed
+
+- **Events name a person by id and code only** (ADR 0010 rule 7 in
+  platform-docs). `evt.transaction.complete` and `evt.timeclock.punch` no
+  longer carry `user_name`; `user_id` and `user_code` stay. A rule or
+  dashboard that showed `user_name` looks the name up by `user_code`.
+- **The managed-mode receipt carries no name or email.**
+  `evt.receipt.transaction` names the worker by `ID` and `Code`, and the
+  controller fills in `Name` and `Email` from its own users. Upgrade the
+  controller first or with the nodes: an older controller sends a new node's
+  receipt with no worker name and no worker address.
+- **A history service may read `KIOSK_EVENTS`** with
+  `DROP_FIELDS=cred,note,notes,reason`, so it keeps no text people write
+  ([Wire Protocol](docs/protocol.md#6-streams-and-kv-buckets)).
+
 ## [0.2.0] - 2026-11-22
 
 **Breaking:** the six KV buckets are two, `KIOSK_CATALOG` and `KIOSK_STATE`,

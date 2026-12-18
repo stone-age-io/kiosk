@@ -3,6 +3,7 @@ package controller
 import (
 	"log/slog"
 
+	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"github.com/nats-io/nats.go/jetstream"
 
 	"github.com/stone-age-io/kiosk/internal/notifications"
@@ -56,8 +57,34 @@ func (a *Aggregator) handleReceiptTransaction(msg jetstream.Msg) {
 		_ = msg.Ack()
 		return
 	}
+	if err := fillReceiptUser(a.app, &ctx); err != nil {
+		// Nothing is sent yet, so a redelivery is safe.
+		slog.Warn("controller.notifier.receipt_user_lookup",
+			"user_code", ctx.User.Code, "error", err)
+		_ = msg.Nak()
+		return
+	}
 	a.notifier.SendIfFirst(notifications.EventTypeReceiptTransaction, ctx.Transaction.ID, ctx)
 	_ = msg.Ack()
+}
+
+// fillReceiptUser gives the receipt the worker's name and email from the
+// controller's own users, found by code. The kiosk publishes the worker by
+// id and code only (ADR 0010 rule 7 in platform-docs). A code the controller
+// does not know keeps what the event carried, which from an older kiosk is
+// the name and email, and otherwise nothing: the receipt then goes to its
+// other recipients only, and with none the send log records it as skipped.
+func fillReceiptUser(app core.App, ctx *notifications.ReceiptContext) error {
+	if ctx.User.Code == "" {
+		return nil
+	}
+	user, err := findUserByCodeOnApp(app, ctx.User.Code)
+	if err != nil || user == nil {
+		return err
+	}
+	ctx.User.Name = user.GetString("name")
+	ctx.User.Email = user.GetString("email")
+	return nil
 }
 
 // handleLowStockAlert renders + sends a low-stock alert. The kiosk owns

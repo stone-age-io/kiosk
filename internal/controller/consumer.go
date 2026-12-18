@@ -44,7 +44,6 @@ type EventPayload struct {
 	// EnclosureID (enclosure_diff cabinet) are optional attribution tags
 	// (omitted on the wire when empty, so old kiosks decode to "" with no
 	// behavior change).
-	UserName    string    `json:"user_name,omitempty"`
 	TerminalID  string    `json:"terminal_id,omitempty"`
 	EnclosureID string    `json:"enclosure_id,omitempty"`
 	StartedAt   time.Time `json:"started_at,omitempty"`

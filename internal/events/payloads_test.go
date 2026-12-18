@@ -22,7 +22,6 @@ func TestBuildTransactionCompletePayload_KeyShape(t *testing.T) {
 		LocationCode:  "WEST",
 		UserID:        "user-1",
 		UserCode:      "EMP-1",
-		UserName:      "Alice",
 		UserGroup:     "electrical",
 		StartedAt:     time.Date(2026, 5, 1, 12, 0, 0, 0, time.UTC),
 		CompletedAt:   time.Date(2026, 5, 1, 12, 5, 0, 0, time.UTC),
@@ -35,7 +34,7 @@ func TestBuildTransactionCompletePayload_KeyShape(t *testing.T) {
 
 	want := []string{
 		"transaction_id", "kiosk_code", "location_code",
-		"user_id", "user_code", "user_name", "user_group",
+		"user_id", "user_code", "user_group",
 		"started_at", "completed_at", "ts",
 		"lines_count", "checked_out", "returned", "consumed",
 	}

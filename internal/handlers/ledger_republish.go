@@ -207,7 +207,6 @@ func republishLedger(app core.App, filter string, params dbx.Params, publish fun
 				LocationCode:  locationCode,
 				UserID:        userRec.Id,
 				UserCode:      userRec.GetString("code"),
-				UserName:      userRec.GetString("name"),
 				UserGroup:     tx.GetString("user_group"),
 				StartedAt:     tx.GetDateTime("started_at").Time(),
 				CompletedAt:   completedAt,

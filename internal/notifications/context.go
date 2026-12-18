@@ -35,11 +35,14 @@ type KioskInfo struct {
 	LocationCode string
 }
 
+// UserInfo is the person a template is about. In managed mode the receipt
+// reaches the controller as an event with Name and Email empty, and so left
+// off the wire: the controller fills them in from its own users by Code.
 type UserInfo struct {
 	ID    string
 	Code  string
-	Name  string
-	Email string
+	Name  string `json:",omitempty"`
+	Email string `json:",omitempty"`
 }
 
 type TransactionInfo struct {
