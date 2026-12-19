@@ -11,10 +11,14 @@ History before this file is in `git log`.
 
 ### Fixed
 
-- **The `kiosk-controller` Thing Type's prefix is the platform default,
-  `{thing_type_code}.{thing}`**, as in the platform's demo seed, instead of
-  `app.kiosk.{thing}`. The controller publishes nothing under its own prefix,
-  so nothing on the wire changes; `stone apply` updates the type's label.
+- **The controller's Thing Type is `kiosk-server`**, with the platform's
+  default prefix, instead of `kiosk-controller` with `app.kiosk.{thing}`
+  (ADR 0011 rule 2 in platform-docs). The binary and the `kiosk-controller`
+  NATS role keep their names, and nothing on the wire changes: the controller
+  publishes nothing under its own prefix. A Thing's type can't change, so an
+  organization that runs the controller recreates its Thing with the same code
+  under the new type, gives it a NATS user, and deletes the old type
+  (`contract/README.md`).
 - **The docs say what several terminals on one node cost.** A node that drives
   several touchscreens binds beyond `127.0.0.1`, and its checkout and punch
   routes are anonymous, so the LAN its terminals share is its trust boundary:
