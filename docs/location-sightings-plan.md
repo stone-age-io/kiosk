@@ -1,6 +1,6 @@
 # Location & Sightings — plan
 
-Status: **L1–L4 landed** on branch `location-sightings` (2026-06-27), green (`go test ./...` +
+Status: **L1–L4 landed and merged to `main`** (2026-06-27), green (`go test ./...` +
 `vue-tsc`). The scheduled `digest.reconciliation` email + a location-first **Locations view**
 (both binaries) landed in a follow-up (2026-06-27). Still deferred within L4: controller-side
 fleet BLE + the GPS-polygon flag (see Phasing / Deferred). Living doc; update as phases land.
@@ -59,7 +59,7 @@ the alert.
 - **The node stays the only custody authority; location is a cross-cutting projection, not a
   new tier.** The controller aggregates site-wide location (it already aggregates everything)
   and mirrors each node's own assets' last-seen back down via a KV replica — the exact
-  `catalog_items` slicing pattern. No new authority/sync tier.
+  `items`-family slicing pattern. No new authority/sync tier.
 - **N=1 invisible.** A single node with no gateways has zero location machinery: no sighting
   subscription, no `last_observed_*` writes (beyond the free custody-read stamp), no SPA column.
   Location is opt-in by topology, never a prerequisite.
@@ -80,7 +80,7 @@ the alert.
 | **Gateway** | An external publisher whose job is *passive observation for location* — an RFID antenna, BLE gateway, or roaming GPS unit. **Not** a kiosk reader mode. Configured & operated outside the platform; emits sightings to NATS. | `gateway_id` | the gateway's own config (off-platform) |
 | **Zone** | A coarse logical location label a static gateway is configured with ("Yard", "Building B", "Cabinet A area"). Stamped inline into each sighting — **not** stored as platform config. | `zone` (free text) | gateway config, carried inline on the sighting |
 | **Sighting** | One observation: a gateway saw a tag at a time, with a zone and/or GPS. Always **raw** (carries the tag id, never a resolved instance code). | — (ephemeral) | the `sighting` NATS family; never stored raw long-term |
-| **Last-observed** | The latest sighting per instance (last-write-wins on `observed_at`). The materialized advisory view. | keyed by instance | `item_instances.last_observed_*` (node) + controller `instance_location` table + `last_observed_state` KV (per-node mirror) |
+| **Last-observed** | The latest sighting per instance (last-write-wins on `observed_at`). The materialized advisory view. | keyed by instance | `item_instances.last_observed_*` (node) + controller `instance_location` table + the `seen` family of `KIOSK_STATE` (per-node mirror) |
 
 A sighting shape (the **only** wire contract):
 
@@ -143,9 +143,10 @@ subjects fan out wrong. Target: ~100 sites × ~200 instances each × several gat
    the controller already being the sole aggregator of every family.
 
 2. **Mirror-down (controller → owning node) is fan-OUT, but sliced.** The controller writes each
-   unit's last-observed to the `last_observed_state` KV bucket keyed `<kiosk_code>.<instance_code>`;
-   each node hydrates **only its own slice** via `Watch(<kiosk_code>.>)` — the **`catalog_items`**
-   pattern (server-side prefix filtering), **not** the `punch_state`/`open_checkouts_state`
+   unit's last-observed to the `seen` family of the `KIOSK_STATE` KV bucket, keyed
+   `seen.<kiosk_code>.<instance_id>` (the owning node's `item_instances.id`);
+   each node hydrates **only its own slice** via `seen.<kiosk_code>.>` — the **`items`-family**
+   pattern (server-side prefix filtering), **not** the `punch`/`open` family
    `WatchAll` pattern (those are org-wide because they're keyed by `user_code`). A node only ever
    needs its own instances' locations (wherever seen), so the slice is both sufficient and
    complete. **This is the one correction over the earlier draft, which called the mirror a
@@ -227,15 +228,15 @@ the gateway interface (standalone-capable). L3 adds the fleet. L4 is the value.
 - **Controller ingest:** subscribe to `<prefix>.*.sighting.raw` **plain** (like heartbeats, NOT
   the durable aggregator — mirror `heartbeats.go`). Resolve `tag_id` via the EPC index; drop via
   the in-memory dedup map if `(zone|gps-bucket)` is unchanged (the Scale section); else upsert
-  `instance_location` and write the unit's last-observed to a `last_observed_state` KV bucket
-  keyed `<kiosk_code>.<instance_code>` (advisory, best-effort, never blocks the ingest — same
-  posture as `punch_state` / `open_checkouts_state`).
+  `instance_location` and write the unit's last-observed to the `seen` family of `KIOSK_STATE`,
+  keyed `seen.<kiosk_code>.<instance_id>` (advisory, best-effort, never blocks the ingest — same
+  posture as the `punch` / `open` families).
 - **Node publishes custody-read sightings (managed mode):** in managed mode the node also
   publishes its custody-read sightings (L1) onto the family so the controller sees custody-derived
   location. Same raw shape; the controller resolves + mirrors it back (idempotent monotonic
   upsert against what the node already wrote locally — harmless).
 - **Node mirror:** a `last_observed` watcher that hydrates **only its own slice** —
-  `Watch(<kiosk_code>.>)`, the **`catalog_items`** pattern (NOT `WatchAll`) — into the node's
+  `seen.<kiosk_code>.>`, the **`items`-family** pattern (NOT `WatchAll`) — into the node's
   `last_observed_*` columns, so a node's instance seen by *another* node's gateway still shows its
   true last-seen locally. WatchAll-of-its-own-prefix on start recovers after restart. Advisory: KV
   down → local-gateway data only, self-heals.
@@ -309,8 +310,8 @@ the gateway interface (standalone-capable). L3 adds the fleet. L4 is the value.
 | L-D3 | Are gateways a kiosk reader mode? | **No.** Gateways are external publishers, configured & operated off-platform; the platform only consumes the `sighting` family. No `location` reader mode, no LLRP/BLE client for location in the binary. |
 | L-D4 | How many ingest paths? | **One.** A single raw message shape on one family, from every source (external gateway *and* custody-read byproduct). |
 | L-D5 | Where is `tag_id` resolved? | **Subscriber-side, always.** Standalone node → local scan resolver (`ItemInstanceByRFID`). Controller → `instance_epc_index` (fed by `rfid_epc` threaded onto `instance.lifecycle`). Publishers never resolve. |
-| L-D6 | Where does last-observed live? | Node: advisory `item_instances.last_observed_*` columns (catalog-resync-excluded). Controller: `instance_location` table (site-wide, latest-only). Mirror: `last_observed_state` KV. |
-| L-D7 | Mirror-down fan-out | KV keyed `<kiosk_code>.<instance_code>`; each node `Watch(<kiosk_code>.>)` — the **`catalog_items`** slicing pattern, **not** `WatchAll`. No node sees another site's data. |
+| L-D6 | Where does last-observed live? | Node: advisory `item_instances.last_observed_*` columns (catalog-resync-excluded). Controller: `instance_location` table (site-wide, latest-only). Mirror: the `seen` family of `KIOSK_STATE`. |
+| L-D7 | Mirror-down fan-out | KV keyed `seen.<kiosk_code>.<instance_id>`; each node watches `seen.<kiosk_code>.>` — the **`items`-family** slicing pattern, **not** `WatchAll`. No node sees another site's data. |
 | L-D8 | Custody reads as sightings | Yes — a custody reader with a configured `zone` stamps last-observed locally (zero transport) and, in managed mode, publishes the same raw sighting for the controller. |
 | L-D9 | Naming | `last_observed_*` (not `last_seen_*` — avoids the dropped `kiosks.last_seen` collision). |
 | L-D10 | Reconciliation posture | Observability only — surface discrepancies (view + digest); no geofence enforcement / hard-stops in v1. |
@@ -324,8 +325,8 @@ the gateway interface (standalone-capable). L3 adds the fleet. L4 is the value.
   reader — this is the fact that makes the external-gateway model free.
 - **`events/subjects.go` family discipline** → the `sighting` family + helpers.
 - **Plain-subscribe controller ingest** (`heartbeats.go`, not the durable `consumer.go`).
-- **KV replica + watcher pattern** → `last_observed_state`, sliced like **`catalog_items`**
-  (`Watch(<code>.>)`), not WatchAll.
+- **KV replica + watcher pattern** → the `seen` family of `KIOSK_STATE`, sliced like the
+  **`items`** family (`seen.<code>.>`), not WatchAll.
 - **`instance.lifecycle` event** (already projected) → carries `rfid_epc` to build the controller
   EPC index.
 - **Custody read paths** (`counter_scan` / `enclosure_diff`) → free sightings at the reader's zone.

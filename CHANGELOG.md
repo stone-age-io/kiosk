@@ -53,6 +53,14 @@ domain name, as `completed_at` and `recorded_at` already do.
   `DROP_FIELDS=cred,note,notes,reason`, so it keeps no text people write
   ([Wire Protocol](docs/protocol.md#6-streams-and-kv-buckets)).
 
+### Fixed
+
+- **The demo configs find the logo.** A relative `branding.logo_path`
+  resolves against the config file's directory, so `demo/*.yaml` now point at
+  `../branding/logo.svg`; `/branding/logo` returned 404 before.
+- **The docs match the code again**, after a full audit of README, CLAUDE.md
+  and `docs/`.
+
 ## [0.2.0] - 2026-11-22
 
 **Breaking:** the six KV buckets are two, `KIOSK_CATALOG` and `KIOSK_STATE`,
@@ -198,7 +206,7 @@ and anything else on `kiosk.>` (rule-router rules, NATS permissions) together.
 - **Every event carries a `Nats-Msg-Id`.** It is stable for an event with a
   record id (`transaction.complete:<transaction_id>`, `item.<action>:<line_id>`,
   `timeclock.punch:<punch_id>`, …), so a republish inside the stream's
-  duplicate window is stored once. See `docs/wire.md`.
+  duplicate window is stored once. See [Wire Protocol](docs/protocol.md).
 
 ### Changed
 

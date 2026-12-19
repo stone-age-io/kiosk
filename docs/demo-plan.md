@@ -145,7 +145,7 @@ visible without changing buildings. `SGF-XD2-CRIB` is the second site: it makes 
 fleet real, gives the controller something to aggregate across, and is what makes
 the cross-kiosk clock-out gate demonstrable — a worker with a tool out at
 Springfield being blocked from clocking out in Kansas City is the whole argument
-for the `open_checkouts_state` replica.
+for the `open` family replica in `KIOSK_STATE`.
 
 A fourth and fifth node (a freezer PPE locker, an IT equipment cabinet at the
 office) were dropped from this plan: each costs a config, a data dir, a fixture
@@ -823,7 +823,7 @@ per-worker authenticated and read identity from `re.Auth`, never the body — a
 driver would need a token per worker. More to the point, the presenter logging in
 on a phone *is* the demo for that binary. Punch traffic is driven at the kiosks,
 where the endpoint is anonymous, and the controller's fleet projection plus the
-`punch_state` KV replica is what makes a clock-in at the crib and a clock-out at
+`punch` family replica in `KIOSK_STATE` is what makes a clock-in at the crib and a clock-out at
 the office work.
 
 **No simulated tag movement.** The mock reader reads a file; a human edits the
@@ -840,8 +840,8 @@ file.
 | 1 | `internal/demoseed` — fixture + both appliers | **Landed** |
 | 2 | `kiosk-controller demo-seed` + exported `EnsureStream` | **Landed** |
 | 3 | `kiosk demo-seed` + `demo/standalone.yaml` | **Landed** — the standalone demo runs |
-| 4 | Mock RFID reader | Unblocks the enclosure_diff story |
-| 5 | `demo/rules/` + `demo/*.yaml` configs | Needs 1–3; 4 for the cabinet rules |
+| 4 | Mock RFID reader | **Landed** — unblocks the enclosure_diff story |
+| 5 | `demo/rules/` + `demo/*.yaml` configs | **Landed** — runbook in `demo/rules/README.md` |
 | 6 | Platform Northwind thing types, operations, roles | **Landed** — cross-repo, joined by a mirror test on each side |
 
 Phases 1–3 land together: one fixture is useless without an applier, and the

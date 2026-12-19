@@ -44,5 +44,5 @@ rfid:
   enabled: false
 
 branding:
-  logo_path: "./branding/logo.svg"
+  logo_path: "../branding/logo.svg"
   tagline: "Northwind Traders — Dock Supplies"

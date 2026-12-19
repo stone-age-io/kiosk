@@ -67,5 +67,5 @@ rfid:
   readers: {}
 
 branding:
-  logo_path: "./branding/logo.svg"
+  logo_path: "../branding/logo.svg"
   tagline: "Northwind Traders — Tool Crib"

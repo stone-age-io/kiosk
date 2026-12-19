@@ -51,5 +51,5 @@ rfid:
       tag_file: "demo/tags/sgf-xd2-crib-a.txt"
 
 branding:
-  logo_path: "./branding/logo.svg"
+  logo_path: "../branding/logo.svg"
   tagline: "Northwind Traders — Springfield Crib"

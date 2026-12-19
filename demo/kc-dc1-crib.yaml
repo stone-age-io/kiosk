@@ -58,5 +58,5 @@ rfid:
       tag_file: "demo/tags/kc-dc1-crib-b.txt"
 
 branding:
-  logo_path: "./branding/logo.svg"
+  logo_path: "../branding/logo.svg"
   tagline: "Northwind Traders — Tool Crib"

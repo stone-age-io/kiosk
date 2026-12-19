@@ -35,8 +35,8 @@ features. Read [Overview](overview.md) first.
 - **[API Reference](api.md)**: the custom `/api/kiosk/*`, `/api/controller/*`
   and `/api/self/timeclock/*` endpoints, and the PocketBase collection rules.
 - **[Wire Protocol](protocol.md)**: every NATS subject (events, commands,
-  heartbeats) with its payload and reply shapes. Read it to connect an
-  external system to the kiosk over NATS.
+  heartbeats, sightings) with its payload and reply shapes, and the KV
+  buckets. Read it to connect an external system to the kiosk over NATS.
 - **[Schema](schema.md)**: the collections (the `time_punches` ledger
   included), controller-only fields, the worker-auth migration of the
   timeclock terminal, the `open_checkouts` cardinality rules and the CSV
@@ -70,8 +70,8 @@ features. Read [Overview](overview.md) first.
 
 ## Plans
 
-These are design documents for work in progress. Each has its own status
-line. None of them describes what the binaries do today.
+These are design documents for features that have shipped. Each has its own
+status line, the decisions behind the design, and what is still deferred.
 
 - **[Asset-Tracker Generalization](asset-tracker-plan.md)**: custody and
   coarse location on a jobsite, many readers and enclosures per kiosk node,
@@ -82,5 +82,6 @@ line. None of them describes what the binaries do today.
   timeclock terminal and a controller. The fixture and both `demo-seed`
   subcommands are done. To start one kiosk node alone, run
   `KIOSK_CONFIG=demo/standalone.yaml ./kiosk-app demo-seed --confirm`. The
-  mock RFID reader and the rule-router rules that send live traffic through
-  the real commit path are still to come.
+  mock RFID reader (`rfid.allow_mock` and `tag_file`) and the rule-router
+  rules that send live traffic through the real commit path have landed too.
+  The runbook is [demo/rules/README.md](../demo/rules/README.md).

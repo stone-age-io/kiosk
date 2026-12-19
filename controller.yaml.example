@@ -1,6 +1,7 @@
 # kiosk-controller config. Loaded from ./controller.yaml by default;
-# override with KIOSK_CONFIG=/path/to/file. Every YAML key has a matching
-# KIOSK_* env override (prefix KIOSK_, dots to underscores, uppercase).
+# override with KIOSK_CONFIG=/path/to/file. Most YAML keys have a matching
+# KIOSK_* env override (prefix KIOSK_, dots to underscores, uppercase); not
+# location.*, rfid.allow_mock or the rfid.readers map.
 #
 # The controller shares the Config struct with the kiosk binary — the
 # `kiosk:` block is intentionally absent here because the controller isn't

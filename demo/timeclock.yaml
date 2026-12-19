@@ -32,5 +32,5 @@ timeclock:
   block_clock_out_with_open_checkouts: false
 
 branding:
-  logo_path: "./branding/logo.svg"
+  logo_path: "../branding/logo.svg"
   tagline: "Northwind Traders — Time Clock"

@@ -401,13 +401,13 @@ type RFIDAntennaConfig struct {
 //   - Virtual marks the dedicated cmd/timeclock binary: a publicly-hosted,
 //     per-user-authenticated self-service punch terminal (workers clock in/
 //     out from their phones). Unlike every other kiosk the trust boundary is
-//     the authenticated `users` session, not the box, so the binary registers
-//     ONLY the authed /api/self/timeclock/* surface — none of the anonymous
-//     checkout endpoints exist. The flag is presentation+wiring intent surfaced
-//     to the SPA as timeclock_virtual; it requires Enabled and managed mode
-//     (controller + NATS) because punches reach the fleet only via the
-//     controller's punch broadcast and workers are sourced from the
-//     users-family watcher.
+//     the authenticated `users` session, not the box. Its only worker-facing
+//     routes are the authed /api/self/timeclock/* surface (the rest are
+//     admin-gated timeclock reports, templates and user import) — none of the
+//     anonymous checkout endpoints exist. The flag is presentation+wiring
+//     intent surfaced to the SPA as timeclock_virtual; it requires Enabled.
+//     The binary runs standalone, standalone + NATS or managed; only managed
+//     mode reaches the fleet (punch broadcast, users-family watcher).
 type TimeclockConfig struct {
 	Enabled                        bool `yaml:"enabled"`
 	RequireClockInForCheckout      bool `yaml:"require_clock_in_for_checkout"`

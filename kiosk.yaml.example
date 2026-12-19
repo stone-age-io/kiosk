@@ -8,7 +8,7 @@ server:
 
 session:
   idle_timeout: "5m"
-  cart_grace_period: "30s"
+  cart_grace_period: "30s"   # reserved: parsed, but nothing reads it yet
 
 scanning:
   user_qr_prefix: "U:"
@@ -102,8 +102,9 @@ branding:
 #     ALWAYS allowed regardless of punch state.
 #   - block_clock_out_with_open_checkouts  Clock-out is rejected while the
 #     worker has open checkouts. Standalone, only this kiosk's checkouts
-#     count. In managed mode, a tool out at any kiosk blocks, and a stale or
-#     unavailable replica allows the clock-out (fail-open). The worker can
+#     count. In managed mode, a tool out at any kiosk blocks. With no replica
+#     at all (state bucket unavailable at startup) only local rows count
+#     (fail-open); rows already replicated keep blocking. The worker can
 #     acknowledge and clock out anyway. Admins can force past it with a
 #     reason: the "drove home with a tool" escape hatch.
 #   - timeclock_only  Dedicated punch station: the SPA replaces the
@@ -123,7 +124,8 @@ branding:
 #   - virtual  Marks the dedicated public, per-user-authenticated terminal
 #     served by the cmd/timeclock binary (workers clock in/out from their
 #     phones). NOT for cmd/kiosk — leave false here. See timeclock.yaml.example
-#     for the virtual terminal's own config; it requires managed mode.
+#     for the virtual terminal's own config; it requires timeclock.enabled and
+#     runs standalone, standalone + NATS or managed.
 timeclock:
   enabled: false
   require_clock_in_for_checkout: false

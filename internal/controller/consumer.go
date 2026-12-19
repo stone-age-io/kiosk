@@ -298,8 +298,9 @@ func (a *Aggregator) ensureConsumer(ctx context.Context, stream jetstream.Stream
 			events.IntegrityRebuildFilter(),
 			// Admin-initiated close + instance lifecycle land here too so
 			// the controller has a single durable cursor over every event
-			// shape. Today the dispatcher ack-and-logs both; future
-			// projectors can light up without re-subscribing.
+			// shape. admin_close projects into the ledger
+			// (ProjectAdminCloseToLedger); instance.lifecycle projects into
+			// instance_lifecycle_audit and instance_epc_index.
 			events.AdminCloseFilter(),
 			events.InstanceLifecycleFilter(),
 			// Notification subjects published by managed kiosks. The
@@ -385,12 +386,12 @@ func (a *Aggregator) handle(ctx context.Context, msg jetstream.Msg) {
 			"inserted", payload.Inserted)
 		_ = msg.Ack()
 	case strings.HasSuffix(subject, ".checkout.admin_close"):
-		// Log first so the audit trail survives even if the deletion path
-		// retries. The kiosk emits one of these per admin-driven close; the
-		// transaction_line row itself rides transaction.complete (the kiosk
-		// doesn't publish item.admin_close as an item action), so this is
-		// the only subject that can close out the projected open_checkouts
-		// row on the controller's side.
+		// Log first so the audit trail survives even if the projection
+		// retries. The kiosk emits one of these per admin-driven close and
+		// publishes neither transaction.complete nor item.admin_close for
+		// it, so this subject is the controller's only view of the close.
+		// handleCheckoutAdminClose projects it as a transaction + one
+		// admin_close line, and the ledger replay drops the holder's row.
 		slog.Info("controller.aggregator.checkout_admin_close",
 			"subject", subject,
 			"kiosk_code", payload.KioskCode,

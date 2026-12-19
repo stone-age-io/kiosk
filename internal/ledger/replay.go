@@ -48,10 +48,10 @@ type OpenRow struct {
 //
 // kioskCodeFilter (optional, empty = no filter) scopes the replay to one
 // kiosk's transactions. Used by the controller's reports view to slice the
-// cross-fleet ledger by originating kiosk. (admin_close lines exist only in
-// a kiosk's own ledger — the controller never projects them as lines — so
-// the admin_close case below is live on the kiosk and inert on the
-// controller, which closes those rows via its live event projection.)
+// cross-fleet ledger by originating kiosk. (admin_close lines exist on both
+// binaries: the kiosk writes them in commit.AdminClose, and the controller
+// projects one per checkout.admin_close event via ProjectAdminCloseToLedger,
+// so the admin_close case below is live on both.)
 func ReplayOpenRows(app core.App, kioskCodeFilter string) ([]OpenRow, error) {
 	filter := "status = 'completed'"
 	params := dbx.Params{}

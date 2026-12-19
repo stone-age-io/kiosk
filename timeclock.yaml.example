@@ -7,9 +7,11 @@
 # writes the time_punches ledger through the same funnel, and (in managed mode)
 # rides the KIOSK_STATE punch replica to the fleet — but its trust boundary is the
 # AUTHENTICATED worker session, not the box. Workers clock in/out from their
-# phones after signing in (OAuth2 SSO or password). The binary registers ONLY
-# the authed /api/self/timeclock/* surface (plus admin user-import); none of
-# the anonymous checkout endpoints exist in this process.
+# phones after signing in (OAuth2 SSO or password). The binary registers the
+# authed /api/self/timeclock/* surface plus identity/branding, health/readiness,
+# and the admin-gated timeclock reporting, notification-template and
+# user-import endpoints. None of the anonymous checkout/cart/inventory
+# endpoints exist in this process.
 #
 # THREE OPERATING MODES, same as cmd/kiosk (only timeclock.enabled+virtual are
 # required; NATS/controller select the mode):
@@ -85,8 +87,8 @@ branding:
 # enabled + virtual are REQUIRED here. require_clock_in_for_checkout and
 # timeclock_only are meaningless on the virtual terminal (no checkout, no
 # badge scan) and ignored. block_clock_out_with_open_checkouts checks the
-# worker's fleet-wide open tools in controller-managed mode (fail-open on a
-# stale replica). Standalone it is a no-op, because nothing is checked out here.
+# worker's fleet-wide open tools in controller-managed mode (fail-open only
+# when there is no replica; rows already replicated keep blocking). Standalone it is a no-op, because nothing is checked out here.
 timeclock:
   enabled: true
   virtual: true

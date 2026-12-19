@@ -23,12 +23,13 @@ own slice. Users remain org-wide. Beyond the JetStream channels, the
 controller also drives admin commands at remote kiosks over core NATS
 request/reply (the `inventory.*` family, `instance.*`, and more), and
 receives 45 s heartbeats over a plain pub/sub subject to render live
-online status. See the "Central controller" section in README.md for the
+online status. See [docs/controller.md](docs/controller.md) for the
 operator-facing view.
 
-README.md has a thorough product/architecture overview; consult it for the
-business logic (action defaulting, returns policy, central controller, etc.).
-This file is for orienting in the code.
+README.md is the product overview; `docs/` (overview, configuration,
+controller, ledger, protocol, api, schema) holds the business logic (action
+defaulting, returns policy, central controller, etc.). This file is for
+orienting in the code.
 
 ## Build & run
 
@@ -39,7 +40,7 @@ go build -o kiosk-app ./cmd/kiosk
 
 # Controller backend (optional)
 go build -o kiosk-controller ./cmd/controller
-./kiosk-controller                       # serves on 127.0.0.1:8091 by default
+./kiosk-controller                       # 127.0.0.1:8091 per controller.yaml.example (code default is 8090)
 
 # Virtual timeclock terminal (optional) — authed self-service punch page
 go build -o kiosk-timeclock ./cmd/timeclock
@@ -59,7 +60,7 @@ The controller binary expects `controller.yaml`, uses `pb_data_controller/`,
 and sets `KIOSK_ROLE=controller` before config validation runs (relaxes the
 `kiosk.code` requirement). It can also be invoked with the `seed-catalog`
 subcommand for one-shot CSV bulk import (items/users/groups) — see
-`controller.yaml.example` and the README's "Central controller" section.
+`controller.yaml.example` and [docs/controller.md](docs/controller.md).
 The same row logic backs the HTTP importer at
 `POST /api/kiosk/<kind>/import` (kind ∈ {items, users, groups}) — both
 binaries expose it, sharing `internal/csvimport.Run`.
@@ -139,17 +140,21 @@ blank-imports `migrations/controller` for side effect.
 
 ## Architecture you can't see from one file
 
-**Three parallel API surfaces, two parallel auth models.**
+**Four API surfaces, three auth models.**
 
 - `/api/kiosk/*` — custom endpoints registered in `cmd/kiosk/main.go`, served
-  by handlers in `internal/handlers/`. The kiosk checkout flow lives here.
+  by handlers in `internal/handlers/` (the controller and timeclock binaries
+  register their own admin-gated subsets). The kiosk checkout flow lives here.
   These endpoints are **anonymous** (the kiosk box is the trust boundary, bound
   to 127.0.0.1); worker identity is supplied via badge scan at the application
   layer. Admin-only endpoints in this set call `h.requireAdmin(re)` which
   checks `re.Auth.Collection().Name == "admins"`.
 - `/api/controller/*` — controller-binary-only endpoints registered in
   `cmd/controller/main.go`, served by methods on `controller.Handlers`.
-  Today: `GET /api/controller/kiosks/heartbeats`, the inventory trio
+  The full list is in `cmd/controller/main.go` and [docs/api.md](docs/api.md);
+  beyond fleet reports, notifications, reconciliation/locations and the
+  timeclock/maintenance commands, the kiosk-proxy families are:
+  `GET /api/controller/kiosks/heartbeats`, the inventory trio
   `GET .../kiosks/{code}/inventory` + `POST .../inventory/adjust` +
   `POST .../inventory/threshold` (the last being the only way a managed
   kiosk receives a `reorder_threshold`, which is kiosk-local and never
@@ -160,16 +165,20 @@ blank-imports `migrations/controller` for side effect.
   `GET .../kiosks/{code}/metrics` + `GET .../kiosks/{code}/config` (RFID
   reader topology). All admin-gated
   via `controller.Handlers.requireAdmin` (mirrors the kiosk version —
-  the duplicate is documented at `internal/controller/handlers.go:37`).
+  the duplicate is documented above `requireAdmin` in
+  `internal/controller/handlers.go`).
   The inventory/instance endpoints proxy core NATS request/reply commands
   to the target kiosk. Mutations pass the reply through unchanged; the two
   read snapshots (`inventory`, `instances`) are enriched before returning —
-  the controller decorates them with the ledger-derived "out" count + item
-  "type" (inventory) and per-instance out-status (instances) it computes
-  from its own `ReplayOpenRows`, since the kiosk's snapshot doesn't carry
-  them. The split lives in `fetchKioskData` (returns the reply for the
+  the kiosk's replies carry `out` themselves (from its own `open_checkouts`),
+  so the controller adds only the item "type" from its catalog; it falls back
+  to its own `ReplayOpenRows` for `out` only when an older kiosk's snapshot
+  omits it. The split lives in `fetchKioskData` (returns the reply for the
   caller to enrich) vs `dispatchKioskCommand` (sends it through). See
   `internal/controller/snapshot_enrich.go`.
+- `/api/self/timeclock/*` — `cmd/timeclock` only. Per-worker authenticated
+  against the `users` collection (`requireWorker`); the punched identity comes
+  from `re.Auth`, never the body. See "Virtual timeclock terminal" below.
 - `/api/collections/*` — PocketBase's built-in REST API. Admin SPA views use
   this through `pocketbase` JS SDK (`ui/src/lib/pb.ts`). Collection rules
   defined in the migration restrict everything to the `admins` auth collection.
@@ -179,7 +188,8 @@ blank-imports `migrations/controller` for side effect.
 There are **two distinct admin populations**: PocketBase superusers (manage
 collections at `/_/`, created on first visit) and `admins` collection records
 (log in at `/admin/login`, manage kiosk data). Don't conflate them. Worker
-records live in the `users` auth collection but workers never log in in v1.
+records live in the `users` auth collection; workers never log in on a kiosk
+or the controller, only on the `cmd/timeclock` virtual terminal.
 
 **The commit path is the only thing that writes ledger state.** `internal/commit/commit.go`
 is the single funnel: cart → DB transaction (one `app.RunInTransaction`) →
@@ -196,8 +206,8 @@ Three invariants:
    `return` for consumables never touch `open_checkouts`.
 3. Events fire only **after** the DB transaction commits successfully, via
    `events.Publish`. Every NATS subject follows
-   `<prefix>.<kiosk_code>.<family>.<...>` where the family segment is one of
-   `event`, `command`, or `heartbeat`. That segment is what determines
+   `<prefix>.<kiosk_code>.<channel>.<...>` where the channel segment is one of
+   `evt`, `cmd`, `heartbeat`, or `sighting`. That segment is what determines
    transport — the JetStream stream binds to `<prefix>.*.evt.>` and
    nothing else, so commands and heartbeats are outside the stream by
    construction rather than by exclusion-list discipline.
@@ -214,10 +224,9 @@ Three invariants:
    `inventory.adjust`); `<prefix>.<kiosk_code>.evt.integrity.rebuild`
    from the open_checkouts rebuild handler;
    `<prefix>.<kiosk_code>.evt.checkout.admin_close` from
-   `commit.AdminClose` (one per row closed; the matching transaction also
-   rides `evt.transaction.complete` and the line rides
-   `evt.item.admin_close`-equivalent via the regular `transaction_lines`
-   projection); `<prefix>.<kiosk_code>.evt.instance.lifecycle` from the
+   `commit.AdminClose` (one per row closed; admin_close publishes ONLY this
+   subject, never `transaction.complete` or `item.*` — the controller projects
+   it into a transaction + line via `ProjectAdminCloseToLedger`); `<prefix>.<kiosk_code>.evt.instance.lifecycle` from the
    `item_instances` PB record hooks and the shared `SetStatusInTx` writer on
    every `status` transition (`create` / `to_maintenance` /
    `return_to_service` / `retire` / `unretire`; the verb is derived from the
@@ -308,9 +317,9 @@ Three invariants:
      `cmd/kiosk/main.go` after both `*handlers.Handlers` and the
      dispatcher exist.
 
-   Adding a new event = put it under `event.` and the stream picks it up
+   Adding a new event = put it under `evt.` and the stream picks it up
    automatically. Adding anything that needs synchronous request/reply or
-   fire-and-forget pub/sub = put it under `command.` (or its own
+   fire-and-forget pub/sub = put it under `cmd.` (or its own
    non-event family) and it stays outside the stream. Do NOT publish
    commands or heartbeats through `events.Publish` — they're not events,
    and although the stream filter no longer captures them, the slog
@@ -369,8 +378,10 @@ instances + open_checkouts) — no I/O, no kiosk state, exhaustively
 table-tested. When a node hosts more than one cabinet
 (`enclosureCount() > 1`), `handlers.expectedInstanceStates` scopes that set to
 the cabinet being read via `item_instances.enclosure_id`; a single-cabinet node
-(or any unassigned instance) keeps the whole-inventory set, so existing
-deployments are unaffected and `rfid.Diff` itself is untouched. Each expected
+keeps the whole-inventory set, so existing deployments are unaffected and
+`rfid.Diff` itself is untouched. On a multi-cabinet node an instance with an
+empty `enclosure_id` is in NO cabinet's expected set (it resolves as
+unresolved), so every tagged unit must be assigned. Each expected
 instance carries an `Eligible` flag
 (`status == in_service`): a **maintenance** unit is expected-present
 (physically in the enclosure) but if it leaves it is skip-and-counted
@@ -450,9 +461,11 @@ resolution source-agnostic (RFID vs BLE differs only here). Adding a new scan
 type means adding to the dispatch chain in `Resolver.Resolve`, not sprinkling
 lookups through handlers.
 
-**Schema is code, not SQL.** `migrations/1779000000_init.go` defines all six
-collections (`users`, `admins`, `items`, `transactions`, `transaction_lines`,
-`open_checkouts`) including rules, indexes, and bootstrap-admin seeding. To
+**Schema is code, not SQL.** `migrations/1779000000_init.go` defines the
+original v1 schema (modifies the default `users`; creates `admins`, `items`,
+`transactions`, `transaction_lines`, `open_checkouts`) including rules,
+indexes, and bootstrap-admin seeding; every later collection comes from its
+own migration ([docs/schema.md](docs/schema.md) has the current shape). To
 change schema, write a new `migrations/<unix-ts>_<name>.go` file with an `init()`
 that registers via PB's migration API. Migrations run on startup; running
 twice is a no-op (PB tracks them in `_migrations`).
@@ -485,9 +498,13 @@ the controller no longer materializes open_checkouts, it replays the
 ledger on demand), and `2000900000_instance_lifecycle_audit_status.go`
 (widens `instance_lifecycle_audit.action` to the status verb set and
 replaces `prev_active`/`new_active` with `prev_status`/`new_status`, mirroring
-the kiosk-side change).
+the kiosk-side change), `2001000000_drop_kiosks_last_seen.go` (drops the
+legacy `kiosks.last_seen`), and `2001200000_transactions_door_id.go` (adds
+`door_id` to projected transactions; renamed by 2001300000). The timeclock,
+asset-tracker and location controller migrations (2001100000, 2001300000–
+2001600000) are listed in their feature paragraphs below.
 
-Recent kiosk-side migrations for the instance-status / maintenance work:
+Instance-status / maintenance migrations (kiosk-side):
 `1794000000_instance_status.go` (adds `item_instances.status`, backfills from
 `active`, drops `active`), `1795000000_items_requires_maintenance.go`
 (`items.requires_maintenance_on_return` bool), `1796000000_instance_audit_status.go`
@@ -515,7 +532,8 @@ controller's DB, and a `(kiosk_code, occurred_at)` index).
 
 Asset-tracker migrations (the jobsite custody + RFID-partition generalization —
 see `docs/asset-tracker-plan.md`): kiosk-side
-`1801000000_rename_door_to_terminal.go` (renames `transactions.door_id` →
+`1800000000_transactions_door_id.go` (adds `transactions.door_id`; renamed
+by 1801), `1801000000_rename_door_to_terminal.go` (renames `transactions.door_id` →
 `terminal_id` in place + reindexes, adds nullable `enclosure_id` + index) and
 `1802000000_instance_enclosure_id.go` (adds `item_instances.enclosure_id` +
 index — the enclosure_diff cabinet a serialized unit lives in, nullable, no
@@ -532,8 +550,11 @@ Location/sightings migrations (the advisory asset-location layer — see
 nullable, kiosk-local) and `1804000000_instance_ble_id.go` (adds
 `item_instances.ble_id`, the BLE analog of `rfid_epc`); controller-side
 `2001400000_instance_location.go` (the fleet `instance_location` view, unique on
-`(kiosk_code, instance_code)`) and `2001500000_instance_epc_index.go`
-(the `rfid_epc` → owning-unit map the `SightingIngest` resolves against).
+`(kiosk_code, instance_code)`), `2001500000_instance_epc_index.go`
+(the `rfid_epc` → owning-unit map the `SightingIngest` resolves against) and
+`2001600000_epc_index_item.go` (adds `item_code`/`item_name` to that index).
+Kiosk-side `1805000000_reconciliation_digest.go` extends `report_key` with
+`reconciliation` + seeds the `digest.reconciliation` template.
 
 **Scheduled-report delivery shapes.** `internal/scheduler` dispatches each
 `scheduled_reports` row through one of two registries: `reportRunners` (the
@@ -549,29 +570,32 @@ recipients column is intentionally ignored on this path; the SPA hides the
 recipients editor for it). Like `runTimeclockDigest` it is pure-DB and runs
 unchanged on both binaries — standalone reads local punches, the controller its
 fleet projection — with **no** NATS / `RegisterRunner` override (unlike the
-maintenance / open-checkouts fan-outs, which need live per-kiosk snapshots), so
+maintenance / open-checkouts runners, which the controller replaces via
+`RegisterRunner` with live per-kiosk snapshot gathers), so
 a fleet-wide controller row gives each worker their fleet-complete timesheet.
 Both `cmd/kiosk` and `cmd/timeclock` run the scheduler in standalone mode and
 skip it entirely in managed mode (the controller owns the schedule rows, cron,
 and SMTP send there); so for any one deployment exactly one binary runs it and
 there is no double-send. On a standalone virtual timeclock terminal this is what
 makes the `digest.timeclock` / `digest.timeclock_self` reports actually fire.
+The `reconciliation` report (expected vs last-observed location) is an ordinary
+`reportRunners` entry that both `cmd/kiosk` and `cmd/controller` register via
+`scheduler.RegisterRunner("reconciliation", …)`.
 
 `touchKiosk` in `internal/controller/consumer.go` advances
 `last_transaction_at` only from the event's own `completed_at`,
 monotonically (never wall-clock `now()`) — so a redelivery or a
 `ledger.republish` of an old transaction can't drag it forward, and the
 heartbeat auto-register path (which has no transaction time) leaves it
-empty until a real transaction lands. The SPA reads `last_transaction_at`. **Critical change in this release:** `touchKiosk`
-is no longer called from before the dispatch switch — it now fires only
-inside the `.transaction.complete` branch. Kiosks that emit only
+empty until a real transaction lands. The SPA reads `last_transaction_at`.
+`touchKiosk` fires only inside the `.transaction.complete` branch, not before
+the dispatch switch. Kiosks that emit only
 non-transaction events (heartbeat, inventory.adjust, integrity.rebuild)
 no longer auto-register via the aggregator; the heartbeat registry's
 first-beat auto-register path (`controller.HeartbeatRegistry.handle`)
 covers them.
 
-One kiosk-side migration also landed
-(`migrations/1787000000_stock_adjust_remote.go`) — it adds `source`,
+`migrations/1787000000_stock_adjust_remote.go` (kiosk-side) adds `source`,
 `controller_admin_id`, and `command_id` (with a unique-when-non-empty
 index) to `stock_adjustments`, and relaxes `admin` to nullable. Both
 binaries pick it up via the unconditional `init()` pattern. The unique
@@ -626,7 +650,7 @@ rows.
 **Timeclock is a second append-only ledger with the same discipline as the
 tool ledger.** `time_punches` (one row per clock-in/out punch) is written
 ONLY by `timeclock.PerformPunch` in `internal/timeclock` — a LEAF package
-(imports only events/kioskctx/dberr + PB core, same cycle-avoidance
+(imports only events/kioskctx/dberr/kvx + PB core + jetstream, same cycle-avoidance
 precedent as `instances/status`) so `internal/commit` can consult
 clocked-in state. Dependency direction: commit/handlers/commands/controller
 → timeclock; timeclock never imports cart/commit/handlers. There is
@@ -673,7 +697,8 @@ at other kiosks); standalone, it's a no-op (no replica).
 **Cross-kiosk punches work in managed mode**: the controller projects
 each punch into its own `time_punches` and broadcasts per-user state into
 the `punch` family of `KIOSK_STATE` (key = `user_code`, like `users`;
-monotonic on `occurred_at` via `shouldReplacePunchState`); kiosks hydrate
+monotonic on the punch time — `punched_at` on the wire, `time_punches.occurred_at`
+in the DB — via `shouldReplacePunchState`); kiosks hydrate
 an in-memory `timeclock.Fleet` via `timeclock.Watcher` (WatchAll replays
 the bucket on start, so restarts recover; the replica is advisory — KV
 failures degrade to local-only and self-heal). Reporting: pairing punches
@@ -743,7 +768,7 @@ other kiosks. Three paths get a kiosk a row in `kiosks`: **(1)
 pre-registered** by an admin via the "New kiosk" button on
 AdminKiosksView before phoning home; **(2) self-registered** via the
 aggregator's `touchKiosk` on first `transaction.complete` (narrowed from
-"any event" — see the Schema-is-code section); **(3) heartbeat
+"any event" — see the `touchKiosk` paragraph above); **(3) heartbeat
 auto-register** via `HeartbeatRegistry.handle`'s first-beat callback,
 which covers kiosks that haven't transacted yet. All three converge on
 the same row.
@@ -788,9 +813,9 @@ the same row.
   (`refreshOpenCheckoutsState`, always writing incl. the empty case so a
   return clears the gate). That bucket is the cross-kiosk clock-out gate's
   replica; advisory + best-effort, same posture as `punch`. `integrity.rebuild` reaches the controller
-  ack-and-log only — there is nothing materialized to rebuild. The two
-  managed-mode notification subjects `receipt.transaction` and
-  `alert.lowstock` ride the same durable consumer but are dispatched in
+  ack-and-log only — there is nothing materialized to rebuild. The three
+  managed-mode notification subjects `receipt.transaction`,
+  `alert.lowstock` and `alert.maintenance` ride the same durable consumer but are dispatched in
   `handle()` before the flat `EventPayload` decode (they carry nested
   context payloads) and are rendered + sent via the controller's central
   SMTP rather than projected into the ledger. The audit projections are
@@ -827,9 +852,11 @@ the same row.
   from here. Adding a field is a one-line change that flows through both
   sides; the round-trip test enforces excluded fields stay excluded.
 - **Command bus (controller → kiosk):** `internal/commands/` on the kiosk
-  side, `internal/controller/inventory.go` on the controller side. The
-  kiosk's `Dispatcher` is constructed with built-in handlers for
-  `inventory.adjust` and `inventory.snapshot`; new commands register via
+  side; on the controller side the shared request helpers
+  `dispatchKioskCommand` / `fetchKioskData` live in
+  `internal/controller/instances.go`. The kiosk's `Dispatcher` is constructed
+  with every built-in in the Commands list above
+  (`internal/commands/dispatcher.go`); new commands register via
   `Dispatcher.HandleFunc(name, handler)`. Use `events.Conn(pub)` to get
   the underlying `*nats.Conn` (do not type-assert; the exported helper
   mirrors `events.JetStream`). The controller endpoint pattern is:
@@ -904,13 +931,15 @@ that polls `/api/controller/kiosks/heartbeats` every 10 s for online
 badges; clicking a row navigates to `/admin/kiosks/:code` (the
 `AdminKioskDetailView` component) which has tabs: Overview, Items
 (the existing `KioskItemsPanel`), Inventory (`KioskInventoryPanel`),
-Instances (`KioskInstancesPanel`), and Metrics (`KioskMetricsPanel`, a
-live operational + activity snapshot proxied via the `metrics.snapshot`
-command). The Inventory and Instances panels
+Instances (`KioskInstancesPanel`), Readers (`KioskConfigPanel`, via
+`config.snapshot`), Metrics (`KioskMetricsPanel`, a live operational +
+activity snapshot proxied via the `metrics.snapshot` command), and Timeclock
+(when `identity.timeclock_enabled`). The Inventory and Instances panels
 fetch an enriched live snapshot via the controller's endpoints and show
 on-hand / out / available / low-stock and per-instance status at the
-same fidelity as the local kiosk admin UI — out/available are derived
-controller-side from the projected ledger and computed in the SPA via the
+same fidelity as the local kiosk admin UI — `out` comes from the kiosk's
+snapshot (ledger-replay fallback for older kiosks) and available is
+computed in the SPA via the
 shared `ui/src/lib/inventory.ts` helper (the same one `AdminItemsView`
 uses, so the two views can't drift). `availableFor` subtracts a `maintenance`
 count (carried per-item in the inventory snapshot) alongside `out`. The
@@ -928,8 +957,10 @@ do not treat it as a generic error.
 ## Config
 
 `kiosk.yaml` (or `controller.yaml` for the controller binary) in CWD; override
-with `KIOSK_CONFIG=/path`. Every YAML key has a `KIOSK_*` env-var override:
-prefix `KIOSK_`, dots → underscores, uppercase. Env wins over file. `kiosk.code`
+with `KIOSK_CONFIG=/path`. Most YAML keys have a `KIOSK_*` env-var override:
+prefix `KIOSK_`, dots → underscores, uppercase. Env wins over file. The
+exceptions are `location.*`, `rfid.allow_mock` and the `rfid.readers` map,
+which are YAML-only. `kiosk.code`
 and `kiosk.location_code` are required and validated at startup **except** when
 `KIOSK_ROLE=controller` is set (the controller's `main()` sets this before
 `config.Load` runs). `kiosk.yaml.example` and `controller.yaml.example` are the

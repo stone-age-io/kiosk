@@ -73,10 +73,10 @@ controller. Location/sightings ride on top (see Deferred).
 |---|---|---|---|
 | **Node** | Custody authority + DB (today's "kiosk"). Local-first. | `kiosk_code` (unchanged) | one PB/SQLite |
 | **Terminal** | Interaction + **custody-acceptance** point (a screen). An enclosure has one per door. | `terminal_id` | URL param; node config binds terminal→enclosure/reader/mode |
-| **Reader** | Physical LLRP/BLE reader device. | `reader_id` | node config `readers:` map |
-| **Enclosure** | Access-controlled smart cabinet = inventory partition. Has 1..N doors (each a terminal); covered by 1..N readers. | `enclosure_id` | node config `enclosures:` map + `item_instances.enclosure_id` |
+| **Reader** | Physical LLRP reader device. | `reader_id` | node config `readers:` map |
+| **Enclosure** | Access-controlled smart cabinet = inventory partition. Has 1..N doors (each a terminal); covered by 1..N readers. | `enclosure_id` | a reader's `enclosure_id` in node config `rfid.readers` + `item_instances.enclosure_id` |
 | **Site** *(future)* | Pure grouping label for nodes/zones. Owns nothing. | `site` | field/label |
-| **Zone / Gateway** *(future)* | Location sensor + coarse area. | — | sighting stream |
+| **Zone / Gateway** | Location sensor + coarse area (external publisher). | `zone`, `gateway_id` | sighting stream |
 
 **Access control + custody acceptance.** Access control is the external trigger for
 `enclosure_diff`: it publishes `cart.start {user_code, enclosure_id}` and `read.trigger` on
@@ -218,13 +218,14 @@ empty — unchanged.
 
 ## Deferred (shaped-for, not in this plan)
 
-- **Location / sightings — now scoped: see [`docs/location-sightings-plan.md`](location-sightings-plan.md).**
+- **Location / sightings — landed (L1–L4, merged to `main`): see [`docs/location-sightings-plan.md`](location-sightings-plan.md).**
   Gateways are **external publishers** (off-platform; RFID-over-MQTT or an HTTP→NATS bridge) —
   **not** a kiosk reader mode. One raw sighting shape `{tag_id, gateway_id, zone?, lat?, lon?,
   observed_at, rssi?}` on a new lossy `sighting` NATS family (outside the durable stream),
   resolved subscriber-side (standalone node via the scan resolver; controller via an EPC index).
-  Advisory `last_observed_*` projection mirrored to the owning node sliced like `catalog_items`
-  (`Watch(<code>.>)`, not WatchAll). Reconciliation (custody vs location diff) = the real value.
+  Advisory `last_observed_*` projection mirrored to the owning node through the `seen` family of
+  `KIOSK_STATE`, sliced like the `items` family of `KIOSK_CATALOG` (`seen.<code>.>`, not
+  WatchAll). Reconciliation (custody vs location diff) = the real value.
   Phased L1 (node-local custody-read stamp, zero transport) → L2 (gateway wire contract,
   standalone+NATS) → L3 (controller aggregation + fleet mirror) → L4 (reconciliation + BLE).
 - **Access-control vendor integration.** Wire a real lock/badge system as the publisher of
