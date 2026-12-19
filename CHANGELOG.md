@@ -11,6 +11,10 @@ History before this file is in `git log`.
 
 ### Fixed
 
+- **The `kiosk-controller` Thing Type's prefix is the platform default,
+  `{thing_type_code}.{thing}`**, as in the platform's demo seed, instead of
+  `app.kiosk.{thing}`. The controller publishes nothing under its own prefix,
+  so nothing on the wire changes; `stone apply` updates the type's label.
 - **The docs say what several terminals on one node cost.** A node that drives
   several touchscreens binds beyond `127.0.0.1`, and its checkout and punch
   routes are anonymous, so the LAN its terminals share is its trust boundary:
