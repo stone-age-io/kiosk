@@ -297,7 +297,7 @@ reads an explicit list of `evt` subjects and projects each event:
 | `evt.item.{action}` | One `transaction_lines` row. Then the aggregator recomputes the worker's open set for the fleet and writes it to the `open` family of `KIOSK_STATE` (see below). |
 | `evt.inventory.adjust` | One `inventory_audit` row, idempotent on `source_adjustment_id`. |
 | `evt.instance.lifecycle` | One `instance_lifecycle_audit` row, idempotent on `source_audit_id`. |
-| `evt.checkout.admin_close` | One `transactions` row and one `admin_close` line (`ProjectAdminCloseToLedger`), the same shape as the rows `commit.AdminClose` writes locally, without `closure_reason`, `notes` or `closed_by_admin`. |
+| `evt.checkout.admin_close` | One `transactions` row and one `admin_close` line (`ProjectAdminCloseToLedger`), the same shape as the rows `commit.AdminClose` writes locally, with `closure_reason` and `notes`. `closed_by_admin` is set only for a close made from the controller. |
 | `evt.integrity.rebuild` | Acknowledged and logged, as an audit hook for a future operations view. The controller stores no `open_checkouts`, so it has nothing to rebuild. |
 | `evt.timeclock.punch` | One `time_punches` row, idempotent on `source_punch_id`. Then the aggregator writes the worker's state to the `punch` family of `KIOSK_STATE`. |
 | `evt.receipt.transaction`, `evt.alert.lowstock`, `evt.alert.maintenance` | Not projected. The controller renders and emails them ([Central Controller §4](controller.md#notifications)). |

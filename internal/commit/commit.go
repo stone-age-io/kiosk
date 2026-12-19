@@ -311,11 +311,13 @@ func Commit(app core.App, c *cart.Cart, id kioskctx.Identity, policy Policy, pub
 						return merr
 					}
 					if auditID != "" {
+						_, epc := instanceCodeAndEPC(tx, l.ItemInstanceID)
 						maintEvents = append(maintEvents, lineEvent{
 							Subject: events.InstanceLifecycleSubject(id.KioskCode),
 							Payload: events.BuildInstanceLifecyclePayload(events.InstanceLifecycleInput{
 								InstanceID:    l.ItemInstanceID,
 								InstanceCode:  l.ItemInstanceCode,
+								RFIDEPC:       epc,
 								ItemID:        itemRec.Id,
 								ItemCode:      itemRec.GetString("code"),
 								ItemName:      itemRec.GetString("name"),

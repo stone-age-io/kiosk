@@ -861,6 +861,23 @@ func (a *Aggregator) ProjectLine(p EventPayload) projectOutcome {
 	if p.ItemInstanceID != "" {
 		rec.Set("source_item_instance_id", p.ItemInstanceID)
 	}
+	if p.Action == "admin_close" {
+		// Mirror what commit.AdminClose records on the kiosk's line, so the
+		// fleet ledger says why a row was closed. closed_by_admin resolves only
+		// for a controller-sourced close: a kiosk-local admin has no record
+		// here, and its id stays in the kiosk's own ledger.
+		if p.ClosureReason != "" {
+			rec.Set("closure_reason", p.ClosureReason)
+		}
+		if p.Notes != "" {
+			rec.Set("notes", p.Notes)
+		}
+		if p.Source == events.SourceController && p.ControllerAdminID != "" {
+			if adm, err := a.app.FindRecordById("admins", p.ControllerAdminID); err == nil && adm != nil {
+				rec.Set("closed_by_admin", adm.Id)
+			}
+		}
+	}
 	rec.Set("source_line_id", p.LineID)
 	if err := a.app.Save(rec); err != nil {
 		if isUniqueViolation(err) {

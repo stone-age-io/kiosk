@@ -28,9 +28,6 @@ func TestSessionDefaults(t *testing.T) {
 	if got := c.Session.IdleTimeout.AsDuration(); got != 5*time.Minute {
 		t.Errorf("idle_timeout = %v, want 5m — a zero here expires every cart on creation", got)
 	}
-	if got := c.Session.CartGracePeriod.AsDuration(); got != 30*time.Second {
-		t.Errorf("cart_grace_period = %v, want 30s", got)
-	}
 }
 
 // TestSessionDefaults_NonPositiveIsTreatedAsUnset covers the typo case —
@@ -40,15 +37,11 @@ func TestSessionDefaults(t *testing.T) {
 func TestSessionDefaults_NonPositiveIsTreatedAsUnset(t *testing.T) {
 	c := baseKiosk()
 	c.Session.IdleTimeout = Duration(-1 * time.Minute)
-	c.Session.CartGracePeriod = Duration(-1 * time.Second)
 	if err := validate(c); err != nil {
 		t.Fatalf("validate: %v", err)
 	}
 	if c.Session.IdleTimeout.AsDuration() != 5*time.Minute {
 		t.Errorf("negative idle_timeout was not replaced: %v", c.Session.IdleTimeout.AsDuration())
-	}
-	if c.Session.CartGracePeriod.AsDuration() != 30*time.Second {
-		t.Errorf("negative cart_grace_period was not replaced: %v", c.Session.CartGracePeriod.AsDuration())
 	}
 }
 
@@ -57,15 +50,11 @@ func TestSessionDefaults_NonPositiveIsTreatedAsUnset(t *testing.T) {
 func TestSessionDefaults_ExplicitValueWins(t *testing.T) {
 	c := baseKiosk()
 	c.Session.IdleTimeout = Duration(90 * time.Second)
-	c.Session.CartGracePeriod = Duration(2 * time.Second)
 	if err := validate(c); err != nil {
 		t.Fatalf("validate: %v", err)
 	}
 	if got := c.Session.IdleTimeout.AsDuration(); got != 90*time.Second {
 		t.Errorf("idle_timeout = %v, want the configured 90s", got)
-	}
-	if got := c.Session.CartGracePeriod.AsDuration(); got != 2*time.Second {
-		t.Errorf("cart_grace_period = %v, want the configured 2s", got)
 	}
 }
 
@@ -90,5 +79,25 @@ func TestLoad_MinimalConfigIsUsable(t *testing.T) {
 	}
 	if c.Server.Port == 0 || c.Server.Bind == "" {
 		t.Errorf("server defaults not applied: %+v", c.Server)
+	}
+}
+
+// TestLoad_RetiredCartGracePeriodStillLoads — session.cart_grace_period was
+// parsed but never read, and was removed. Configs written from the old
+// examples still carry it, and must keep starting: the YAML decode is not
+// strict, so the key is ignored rather than rejected.
+func TestLoad_RetiredCartGracePeriodStillLoads(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "kiosk.yaml")
+	old := "kiosk:\n  code: \"K1\"\n  location_code: \"L1\"\nsession:\n  idle_timeout: \"2m\"\n  cart_grace_period: \"30s\"\n"
+	if err := os.WriteFile(path, []byte(old), 0o600); err != nil {
+		t.Fatalf("write config: %v", err)
+	}
+	c, err := Load(path)
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	if got := c.Session.IdleTimeout.AsDuration(); got != 2*time.Minute {
+		t.Errorf("idle_timeout = %v, want 2m", got)
 	}
 }

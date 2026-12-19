@@ -8,7 +8,6 @@ server:
 
 session:
   idle_timeout: "5m"
-  cart_grace_period: "30s"   # reserved: parsed, but nothing reads it yet
 
 scanning:
   user_qr_prefix: "U:"

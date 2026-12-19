@@ -52,7 +52,6 @@ server:
 # Unused by this binary (no carts), but the struct is shared; harmless to set.
 session:
   idle_timeout: "5m"
-  cart_grace_period: "30s"
 
 # Mode selector. enabled=false → standalone (mode 1). enabled=true with
 # controller below → managed (mode 3); enabled=true alone → events-only (mode 2).

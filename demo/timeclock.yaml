@@ -16,7 +16,6 @@ server:
 
 session:
   idle_timeout: "5m"
-  cart_grace_period: "30s"
 
 nats:
   enabled: true

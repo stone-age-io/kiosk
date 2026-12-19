@@ -47,6 +47,7 @@ type lowStockEntry struct {
 	TrackingMode     string `json:"tracking_mode"`
 	QuantityOnHand   int    `json:"quantity_on_hand"`
 	Out              int    `json:"out"`
+	Maintenance      int    `json:"maintenance"`
 	Available        int    `json:"available"`
 	ReorderThreshold int    `json:"reorder_threshold"`
 }
@@ -119,6 +120,7 @@ func (h *Handlers) ReportLowStockCSV(nc *nats.Conn, reg *HeartbeatRegistry) func
 				TrackingMode:     r.TrackingMode,
 				QuantityOnHand:   r.QuantityOnHand,
 				Out:              r.Out,
+				Maintenance:      r.Maintenance,
 				Available:        r.Available,
 				ReorderThreshold: r.ReorderThreshold,
 			})
@@ -253,6 +255,7 @@ func lowStockRowsForKiosk(app core.App, kioskCode string, rawData json.RawMessag
 			ReorderThreshold int    `json:"reorder_threshold"`
 			TrackingMode     string `json:"tracking_mode"`
 			Active           bool   `json:"active"`
+			Maintenance      int    `json:"maintenance"`
 			Out              int    `json:"out"`
 		} `json:"items"`
 	}
@@ -285,7 +288,10 @@ func lowStockRowsForKiosk(app core.App, kioskCode string, rawData json.RawMessag
 		if fallbackOut != nil {
 			openCount = fallbackOut[item.ItemCode]
 		}
-		available := item.QuantityOnHand - openCount
+		// Maintenance units are owned (in quantity_on_hand) but not checkout-
+		// eligible, so they come off available — the same formula as the
+		// kiosk's exports.ComputeLowStockRows and the SPA's availableFor.
+		available := item.QuantityOnHand - item.Maintenance - openCount
 		if available < 0 {
 			available = 0
 		}
@@ -299,6 +305,7 @@ func lowStockRowsForKiosk(app core.App, kioskCode string, rawData json.RawMessag
 			TrackingMode:     item.TrackingMode,
 			QuantityOnHand:   item.QuantityOnHand,
 			Out:              openCount,
+			Maintenance:      item.Maintenance,
 			Available:        available,
 			ReorderThreshold: item.ReorderThreshold,
 		})

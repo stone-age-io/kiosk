@@ -18,7 +18,6 @@ server:
 
 session:
   idle_timeout: "5m"
-  cart_grace_period: "30s"
 
 returns:
   allow_cross_user: true

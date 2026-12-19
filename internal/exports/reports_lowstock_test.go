@@ -59,3 +59,53 @@ func TestComputeLowStockRows(t *testing.T) {
 		}
 	}
 }
+
+// TestComputeLowStockRows_SubtractsMaintenance pins that a serialized tool's
+// maintenance units come off available (they are owned, so they count toward
+// quantity_on_hand, but cannot be checked out) — the same formula as the Items
+// view's availableFor. 4 owned, 2 in maintenance, threshold 2 → available 2 →
+// low; without the subtraction it would read 4 and drop off the report.
+func TestComputeLowStockRows_SubtractsMaintenance(t *testing.T) {
+	app := setupApp(t)
+
+	col, _ := app.FindCollectionByNameOrId("items")
+	it := core.NewRecord(col)
+	it.Set("code", "DRILL")
+	it.Set("name", "Drill")
+	it.Set("type", "tool")
+	it.Set("tracking_mode", "serialized")
+	it.Set("active", true)
+	it.Set("quantity_on_hand", 4)
+	it.Set("reorder_threshold", 2)
+	if err := app.Save(it); err != nil {
+		t.Fatalf("save item: %v", err)
+	}
+	instCol, _ := app.FindCollectionByNameOrId("item_instances")
+	for i, status := range []string{"in_service", "in_service", "maintenance", "maintenance"} {
+		inst := core.NewRecord(instCol)
+		inst.Set("item", it.Id)
+		inst.Set("code", "DRILL-"+string(rune('A'+i)))
+		inst.Set("status", status)
+		if err := app.Save(inst); err != nil {
+			t.Fatalf("save instance: %v", err)
+		}
+	}
+	// The instance hooks that keep quantity_on_hand derived are not bound in
+	// this test app, so pin it back to the non-retired count explicitly.
+	it.Set("quantity_on_hand", 4)
+	if err := app.Save(it); err != nil {
+		t.Fatalf("re-save item: %v", err)
+	}
+
+	rows, err := ComputeLowStockRows(app, "KIOSK-A")
+	if err != nil {
+		t.Fatalf("ComputeLowStockRows: %v", err)
+	}
+	if len(rows) != 1 {
+		t.Fatalf("rows = %+v, want one DRILL row", rows)
+	}
+	r := rows[0]
+	if r.Maintenance != 2 || r.Available != 2 || r.QuantityOnHand != 4 {
+		t.Fatalf("DRILL row = %+v, want on_hand 4, maintenance 2, available 2", r)
+	}
+}

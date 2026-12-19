@@ -103,7 +103,6 @@ definition.
 | `server.port` | int | `8090` | HTTP port. `controller.yaml.example` sets `8091`. |
 | `server.bind` | string | `"127.0.0.1"` | Bind address. Keep localhost on a kiosk node, because the touchscreen is the only client. |
 | `session.idle_timeout` | duration | `5m` | How long an in-memory cart lives with no activity. A zero or negative value counts as unset, because it would expire every cart the instant it was created. |
-| `session.cart_grace_period` | duration | `30s` | Reserved. Parsed and defaulted, but no code reads it today, and the SPA does not receive it. |
 | `scanning.user_qr_prefix` | string | `""` | Optional. A scan that starts with this prefix resolves as a user only. The example config sets `"U:"`. |
 | `scanning.item_barcode_prefix` | string | `""` | Optional. The same rule for items. |
 

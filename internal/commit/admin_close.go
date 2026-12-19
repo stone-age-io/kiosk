@@ -339,10 +339,11 @@ func AdminClose(app core.App, in AdminCloseInput, publish PublishFunc) (*AdminCl
 					// auditID is empty when the instance was already retired —
 					// a no-op that writes nothing and emits no event.
 					if auditID != "" {
+						instCode, epc := instanceCodeAndEPC(tx, instanceID)
 						pending = append(pending, pendingEvent{
 							Subject: events.InstanceLifecycleSubject(in.Identity.KioskCode),
 							Payload: buildAdminCloseInstanceLifecyclePayload(in, itemRec,
-								instanceID, auditID, prevStatus, completedAt),
+								instanceID, instCode, epc, auditID, prevStatus, completedAt),
 						})
 					}
 				}
@@ -470,9 +471,11 @@ func buildAdminCloseInventoryAdjustPayload(in AdminCloseInput, itemRec *core.Rec
 // builder so the wire shape matches hook-driven events. auditID is the
 // kiosk-side instance_audit row id that backs this event; threaded through as
 // SourceAuditID so the controller projection is idempotent.
-func buildAdminCloseInstanceLifecyclePayload(in AdminCloseInput, itemRec *core.Record, instanceID, auditID, prevStatus string, completedAt time.Time) map[string]any {
+func buildAdminCloseInstanceLifecyclePayload(in AdminCloseInput, itemRec *core.Record, instanceID, instanceCode, rfidEPC, auditID, prevStatus string, completedAt time.Time) map[string]any {
 	input := events.InstanceLifecycleInput{
 		InstanceID:    instanceID,
+		InstanceCode:  instanceCode,
+		RFIDEPC:       rfidEPC,
 		ItemID:        itemRec.Id,
 		ItemCode:      itemRec.GetString("code"),
 		ItemName:      itemRec.GetString("name"),
@@ -493,6 +496,18 @@ func buildAdminCloseInstanceLifecyclePayload(in AdminCloseInput, itemRec *core.R
 		input.ControllerAdminID = in.ActorID
 	}
 	return events.BuildInstanceLifecyclePayload(input)
+}
+
+// instanceCodeAndEPC reads a unit's code and current tag id for its lifecycle
+// event, so the controller's instance_epc_index stays current on every status
+// transition, not just create and set_status. Best-effort: a lookup failure
+// leaves both empty, which the controller treats as "no tag to index".
+func instanceCodeAndEPC(app core.App, instanceID string) (code, epc string) {
+	rec, err := app.FindRecordById("item_instances", instanceID)
+	if err != nil {
+		return "", ""
+	}
+	return rec.GetString("code"), rec.GetString("rfid_epc")
 }
 
 // findAdminCloseByCommandID returns the AdminCloseResult for an

@@ -7,6 +7,7 @@ import (
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 
+	"github.com/stone-age-io/kiosk/internal/events"
 	"github.com/stone-age-io/kiosk/internal/ledger"
 )
 
@@ -492,5 +493,53 @@ func TestControllerReplay_SerializedAdminClose(t *testing.T) {
 	}
 	if got := len(replayRows(t, app, "KIOSK-A")); got != 0 {
 		t.Errorf("after serialized admin_close: want 0 rows, got %d", got)
+	}
+}
+
+// TestProjectAdminCloseToLedger_KeepsReasonNotesAndControllerAdmin pins that
+// the projected admin_close line carries what the kiosk's own line records:
+// closure_reason and notes always, and closed_by_admin when the close came
+// from this controller (a kiosk-local admin has no record here).
+func TestProjectAdminCloseToLedger_KeepsReasonNotesAndControllerAdmin(t *testing.T) {
+	app := setupApp(t)
+	seedUser(t, app, "WORKER-1", "Alice")
+	seedItem(t, app, "DRILL", "Drill")
+
+	adminsCol, err := app.FindCollectionByNameOrId("admins")
+	if err != nil {
+		t.Fatalf("admins collection: %v", err)
+	}
+	adm := core.NewRecord(adminsCol)
+	adm.Set("email", "fleet-admin@test.local")
+	adm.Set("name", "Fleet Admin")
+	adm.SetPassword("password123456")
+	if err := app.Save(adm); err != nil {
+		t.Fatalf("save admin: %v", err)
+	}
+
+	agg := NewAggregator(app, nil, "")
+	t0 := time.Now().UTC()
+	if out := agg.ProjectAdminCloseToLedger(EventPayload{
+		KioskCode: "KIOSK-A", LocationCode: "WEST",
+		TransactionID: "ac-tx-1", LineID: "ac-line-1",
+		ItemCode: "DRILL", UserCode: "WORKER-1", CompletedAt: t0,
+		ClosureReason: "lost", Notes: "left at the Elm St job",
+		Source: events.SourceController, ControllerAdminID: adm.Id,
+	}); out != projectAck {
+		t.Fatalf("ProjectAdminCloseToLedger: %v", out)
+	}
+
+	line, err := app.FindFirstRecordByData("transaction_lines", "source_line_id", "ac-line-1")
+	if err != nil {
+		t.Fatalf("find projected line: %v", err)
+	}
+	if got := line.GetString("closure_reason"); got != "lost" {
+		t.Errorf("closure_reason = %q, want lost", got)
+	}
+	if got := line.GetString("notes"); got != "left at the Elm St job" {
+		t.Errorf("notes = %q, want the event's notes", got)
+	}
+	if got := line.GetString("closed_by_admin"); got != adm.Id {
+		t.Errorf("closed_by_admin = %q, want the controller admin %q", got, adm.Id)
 	}
 }

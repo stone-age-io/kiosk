@@ -5,6 +5,7 @@ import { api, download } from '../lib/api'
 import { useToast } from '../composables/useToast'
 import { useKioskIdentity } from '../composables/useKioskIdentity'
 import { useUrlQuerySync } from '../composables/useUrlQuerySync'
+import { availableFor, isLowStock } from '../lib/inventory'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
 import CheckoutCloseDialog from '../components/CheckoutCloseDialog.vue'
 import DataTable, { type ColumnDef } from '../components/DataTable.vue'
@@ -575,25 +576,25 @@ async function loadLowStock() {
     // Pull all active items + all open_checkouts in two calls, then compute
     // low-stock client-side. Cheap up to a few thousand items; if the catalog
     // grows beyond that, move this to a server endpoint.
-    const [itemsRes, opensRes] = await Promise.all([
+    // Maintenance units are owned but not checkout-eligible, so they come off
+    // available — the same availableFor the Items view uses.
+    const [itemsRes, opensRes, maintRes] = await Promise.all([
       pb.collection('items').getFullList<ItemRecord>({ filter: 'active = true', sort: 'code' }),
-      pb.collection('open_checkouts').getFullList<{ item: string }>(),
+      pb.collection('open_checkouts').getFullList<{ item: string }>({ fields: 'item' }),
+      pb.collection('item_instances').getFullList<{ item: string }>({ filter: "status = 'maintenance'", fields: 'item' }),
     ])
     const openByItem: Record<string, number> = {}
     for (const o of opensRes) openByItem[o.item] = (openByItem[o.item] ?? 0) + 1
+    const maintByItem: Record<string, number> = {}
+    for (const m of maintRes) maintByItem[m.item] = (maintByItem[m.item] ?? 0) + 1
 
     const rows: LowStockRow[] = []
     for (const item of itemsRes) {
       const threshold = item.reorder_threshold ?? 0
-      let available: number
-      let out = 0
-      if (item.type === 'tool') {
-        out = openByItem[item.id] ?? 0
-        available = Math.max(0, (item.quantity_on_hand ?? 0) - out)
-      } else {
-        available = item.quantity_on_hand ?? 0
-      }
-      if (threshold > 0 && available <= threshold) {
+      const out = item.type === 'tool' ? (openByItem[item.id] ?? 0) : 0
+      const maint = item.type === 'tool' ? (maintByItem[item.id] ?? 0) : 0
+      const available = availableFor(item.quantity_on_hand ?? 0, out, item.type, maint)
+      if (isLowStock(available, threshold)) {
         rows.push({ item, out, available, deficit: threshold - available })
       }
     }

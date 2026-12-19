@@ -231,14 +231,14 @@ threshold. "Available" means:
 
 | Item type | Available |
 | :--- | :--- |
-| Serialized | `quantity_on_hand` (non-retired instances: in service plus maintenance) − instances currently out |
+| Serialized | `quantity_on_hand` (non-retired instances: in service plus maintenance) − maintenance units − instances currently out |
 | Quantity-tracked | `quantity_on_hand` − `count(open_checkouts)` |
 | Consumable | `quantity_on_hand` |
 
-The Low Stock tab, its CSV and the controller's low-stock report do **not**
-subtract maintenance units. The Items list and the controller's per-kiosk
-Inventory panel do, so a serialized SKU with units at the bench can show a
-lower "available" there than on the Low Stock tab.
+Maintenance units are owned, so they count toward `quantity_on_hand`, but they
+cannot be checked out, so they come off available. The Low Stock tab, its CSV
+(which has a `maintenance` column), the controller's low-stock report and the
+Items list all use this same formula.
 
 ---
 

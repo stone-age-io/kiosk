@@ -53,8 +53,26 @@ domain name, as `completed_at` and `recorded_at` already do.
   `DROP_FIELDS=cred,note,notes,reason`, so it keeps no text people write
   ([Wire Protocol](docs/protocol.md#6-streams-and-kv-buckets)).
 
+### Removed
+
+- **`session.cart_grace_period`.** It was parsed and defaulted but never read;
+  the success screen after a commit has always been the SPA's fixed 8 s. A
+  config that still sets it keeps loading: the key is ignored.
+
 ### Fixed
 
+- **Low stock subtracts units in maintenance.** The Low Stock tab, its CSV and
+  the controller's fleet report now compute a tool's available as on hand −
+  maintenance − out, as the Items view always did. A serialized SKU with units
+  at the bench no longer hides from the report. The low-stock CSV gains a
+  `maintenance` column, after `out`.
+- **Every instance lifecycle event carries the unit's tag.** The
+  `to_maintenance` from a cart return and the `retire` from a lost or damaged
+  admin close sent an empty `rfid_epc` (and the retire no `instance_code`), so
+  the controller's `instance_epc_index` missed those transitions.
+- **The controller keeps why an admin close happened.** Its projected
+  `admin_close` line now carries the event's `closure_reason` and `notes`, and
+  `closed_by_admin` for a close made from the controller.
 - **The demo configs find the logo.** A relative `branding.logo_path`
   resolves against the config file's directory, so `demo/*.yaml` now point at
   `../branding/logo.svg`; `/branding/logo` returned 404 before.

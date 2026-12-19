@@ -271,7 +271,7 @@ leave the status unchanged do **not** publish.
   "source_audit_id": "kiosk-side instance_audit.id",
   "completed_at": "RFC3339",
   "ts": "RFC3339 UTC",
-  "rfid_epc": "current tag id, or empty (see below)"
+  "rfid_epc": "current tag id, empty for an untagged unit"
 }
 ```
 
@@ -280,12 +280,12 @@ leave the status unchanged do **not** publish.
   event into `instance_lifecycle_audit`.
 - `rfid_epc` keeps the controller's `instance_epc_index` current. That index is
   the map from EPC to owning unit that the sighting ingest resolves against
-  (location/sightings L3). It is empty for an untagged unit. It is also empty,
-  even for a tagged unit, on two events: the `to_maintenance` that a cart
-  commit's return sends, and the `retire` that a lost or damaged admin close
-  sends. The controller skips an empty `rfid_epc`, so only a create, an
-  `instance.set_status` or a local admin status change refreshes the index. A
-  cosmetic EPC change alone publishes no event.
+  (location/sightings L3). Every status transition carries the unit's current
+  tag, including the `to_maintenance` a cart commit's return sends and the
+  `retire` a lost or damaged admin close sends. It is empty only for an
+  untagged unit, and the controller skips an empty `rfid_epc`. A cosmetic EPC
+  change alone publishes no event, so the index picks up a new tag at the
+  unit's next lifecycle event.
 
 ### `evt.timeclock.punch`
 

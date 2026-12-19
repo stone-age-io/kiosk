@@ -77,14 +77,17 @@ type LowStockRow struct {
 	TrackingMode     string
 	QuantityOnHand   int
 	Out              int
+	Maintenance      int
 	Available        int
 	ReorderThreshold int
 }
 
 // ComputeLowStockRows returns the items at or below their reorder threshold,
 // computed exactly the way the low-stock CSV is built: active items with a
-// positive threshold, where a tool's available = on_hand − currently-out drops
-// to the threshold or below. Shared between the CSV report handler and the
+// positive threshold, where a tool's available = on_hand − maintenance −
+// currently-out drops to the threshold or below. Maintenance units count toward
+// on_hand (non-retired) but cannot be checked out, the same formula as the
+// Items view's availableFor (ui/src/lib/inventory.ts). Shared between the CSV report handler and the
 // metrics snapshot so the low-stock count never drifts from the report.
 //
 // kioskCode stamps each row — kioskctx.Get().KioskCode on a kiosk binary; the
@@ -103,6 +106,15 @@ func ComputeLowStockRows(app core.App, kioskCode string) ([]LowStockRow, error) 
 	for _, o := range opens {
 		openByItem[o.GetString("item")]++
 	}
+	maint, err := app.FindRecordsByFilter("item_instances",
+		"status = {:s}", "", 0, 0, dbx.Params{"s": "maintenance"})
+	if err != nil {
+		return nil, fmt.Errorf("load maintenance instances: %w", err)
+	}
+	maintByItem := map[string]int{}
+	for _, m := range maint {
+		maintByItem[m.GetString("item")]++
+	}
 
 	out := make([]LowStockRow, 0, len(items))
 	for _, it := range items {
@@ -111,11 +123,12 @@ func ComputeLowStockRows(app core.App, kioskCode string) ([]LowStockRow, error) 
 			continue
 		}
 		onHand := it.GetInt("quantity_on_hand")
-		outCount := 0
+		outCount, maintCount := 0, 0
 		available := onHand
 		if it.GetString("type") == "tool" {
 			outCount = openByItem[it.Id]
-			available = onHand - outCount
+			maintCount = maintByItem[it.Id]
+			available = onHand - maintCount - outCount
 			if available < 0 {
 				available = 0
 			}
@@ -130,6 +143,7 @@ func ComputeLowStockRows(app core.App, kioskCode string) ([]LowStockRow, error) 
 			TrackingMode:     it.GetString("tracking_mode"),
 			QuantityOnHand:   onHand,
 			Out:              outCount,
+			Maintenance:      maintCount,
 			Available:        available,
 			ReorderThreshold: threshold,
 		})
@@ -502,7 +516,7 @@ func WriteLowStockCSV(w io.Writer, rows []LowStockRow) error {
 
 	if err := cw.Write([]string{
 		"kiosk_code", "item_code", "item_name", "tracking_mode",
-		"quantity_on_hand", "out", "available", "reorder_threshold",
+		"quantity_on_hand", "out", "maintenance", "available", "reorder_threshold",
 	}); err != nil {
 		return err
 	}
@@ -514,6 +528,7 @@ func WriteLowStockCSV(w io.Writer, rows []LowStockRow) error {
 			r.TrackingMode,
 			fmt.Sprintf("%d", r.QuantityOnHand),
 			fmt.Sprintf("%d", r.Out),
+			fmt.Sprintf("%d", r.Maintenance),
 			fmt.Sprintf("%d", r.Available),
 			fmt.Sprintf("%d", r.ReorderThreshold),
 		}); err != nil {

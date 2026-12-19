@@ -459,9 +459,10 @@ transactions, and `source_line_id` on lines. So a redelivery is safe.
 An admin close publishes only `evt.checkout.admin_close`, never
 `transaction.complete` or `item.*`. So the aggregator projects it on its own.
 `ProjectAdminCloseToLedger` writes rows of the same shape as the kiosk node
-records: one completed `transactions` row and one `admin_close` line. The
-projected line does not carry `closure_reason`, `notes` or
-`closed_by_admin`, although the event has them. It is idempotent
+records: one completed `transactions` row and one `admin_close` line, with the
+event's `closure_reason` and `notes`. The line's `closed_by_admin` is set only
+for a close made from this controller; a kiosk-local admin has no record here,
+so its id stays in the kiosk's own ledger. It is idempotent
 on `source_transaction_id` and `source_line_id`. The controller computes
 "what is out" by replaying `transaction_lines`, so the projected line removes
 the holder's row. There is no separate `open_checkouts` change.
@@ -765,8 +766,10 @@ server endpoints are `/api/kiosk/reports/{name}.csv`, or
 online managed kiosk node in parallel. It uses the `out` count that each
 kiosk node returns in its snapshot, read from its own `open_checkouts`. For an
 older kiosk node whose snapshot has no `out`, it replays the projected
-`transaction_lines` (`ledger.ReplayOpenRows`) instead. It returns the active
-items with a threshold above 0 where `available ≤ reorder_threshold`.
+`transaction_lines` (`ledger.ReplayOpenRows`) instead. Available is
+`quantity_on_hand − maintenance − out`, the same formula as the kiosk node's
+own report. It returns the active items with a threshold above 0 where
+`available ≤ reorder_threshold`.
 
 Offline kiosk nodes, and online ones that do not answer, appear under
 `errors`. The SPA can then show "partial

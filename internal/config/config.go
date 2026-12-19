@@ -81,19 +81,12 @@ type SessionConfig struct {
 	// IdleTimeout is how long a cart survives without being touched.
 	// cart.Store expires lazily on access and stamps ExpiresAt from this.
 	IdleTimeout Duration `yaml:"idle_timeout"`
-
-	// CartGracePeriod is how long the SPA holds the post-commit success
-	// screen. Carried here so it is configurable per deployment.
-	CartGracePeriod Duration `yaml:"cart_grace_period"`
 }
 
 // Session defaults. Five minutes is long enough that a worker can go find
 // the thing they forgot and come back to a live cart, short enough that an
 // abandoned cart is gone before the next shift walks up to the screen.
-const (
-	defaultIdleTimeout     = 5 * time.Minute
-	defaultCartGracePeriod = 30 * time.Second
-)
+const defaultIdleTimeout = 5 * time.Minute
 
 type ScanningConfig struct {
 	UserQRPrefix      string `yaml:"user_qr_prefix"`
@@ -531,13 +524,6 @@ func applyEnvOverrides(c *Config) {
 			slog.Warn("config.env_override_ignored", "var", "KIOSK_SESSION_IDLE_TIMEOUT", "value", v, "error", err)
 		}
 	}
-	if v := os.Getenv("KIOSK_SESSION_CART_GRACE_PERIOD"); v != "" {
-		if d, err := time.ParseDuration(v); err == nil {
-			c.Session.CartGracePeriod = Duration(d)
-		} else {
-			slog.Warn("config.env_override_ignored", "var", "KIOSK_SESSION_CART_GRACE_PERIOD", "value", v, "error", err)
-		}
-	}
 	if v := os.Getenv("KIOSK_SCANNING_USER_QR_PREFIX"); v != "" {
 		c.Scanning.UserQRPrefix = v
 	}
@@ -702,9 +688,6 @@ func validate(c *Config) error {
 	// kiosk.yaml.example has always shipped.
 	if c.Session.IdleTimeout <= 0 {
 		c.Session.IdleTimeout = Duration(defaultIdleTimeout)
-	}
-	if c.Session.CartGracePeriod <= 0 {
-		c.Session.CartGracePeriod = Duration(defaultCartGracePeriod)
 	}
 	if c.Platform.Enabled() {
 		if !c.NATS.Enabled {
