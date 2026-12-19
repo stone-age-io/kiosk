@@ -9,6 +9,14 @@ History before this file is in `git log`.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The docs say what several terminals on one node cost.** A node that drives
+  several touchscreens binds beyond `127.0.0.1`, and its checkout and punch
+  routes are anonymous, so the LAN its terminals share is its trust boundary:
+  anything on it can check out, return or punch as any user code. The README,
+  `server.bind` and Operations said only "keep localhost".
+
 ## [0.3.0] - 2026-12-18
 
 **Breaking:** the punch time is `punched_at` everywhere it leaves the
