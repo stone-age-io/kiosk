@@ -9,10 +9,14 @@ History before this file is in `git log`.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-18
+
 **Breaking:** the punch time is `punched_at` everywhere it leaves the
 process. ADR 0008 rule 3 in platform-docs, as amended 2026-12-10, bans the
 generic `occurred_at` from every NATS payload: a time is `ts` or it has a
-domain name, as `completed_at` and `recorded_at` already do.
+domain name, as `completed_at` and `recorded_at` already do. Events also name
+a person by id and code only (ADR 0010 in platform-docs). Upgrade the
+controller and every kiosk node together.
 
 ### Breaking
 
@@ -233,7 +237,8 @@ and anything else on `kiosk.>` (rule-router rules, NATS permissions) together.
   from the kit; `internal/authfix` is gone. Kiosk's branding and SPA routes
   differ from the other applications' and stay its own.
 
-[Unreleased]: https://github.com/stone-age-io/kiosk/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/stone-age-io/kiosk/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/stone-age-io/kiosk/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/stone-age-io/kiosk/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/stone-age-io/kiosk/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/stone-age-io/kiosk/releases/tag/v0.1.0
