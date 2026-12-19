@@ -9,8 +9,16 @@ History before this file is in `git log`.
 
 ## [Unreleased]
 
-### Fixed
+## [0.4.0] - 2026-12-19
 
+**Breaking** for an organization that already runs the controller, which
+recreates its Thing under the renamed `kiosk-server` type. Nodes, terminals
+and the wire are unchanged.
+
+### Changed
+
+- **Built on kit v0.3.0** (from v0.2.0). Nothing changes in behaviour or
+  config.
 - **The controller's Thing Type is `kiosk-server`**, with the platform's
   default prefix, instead of `kiosk-controller` with `app.kiosk.{thing}`
   (ADR 0011 rule 2 in platform-docs). The binary and the `kiosk-controller`
@@ -19,6 +27,9 @@ History before this file is in `git log`.
   organization that runs the controller recreates its Thing with the same code
   under the new type, gives it a NATS user, and deletes the old type
   (`contract/README.md`).
+
+### Fixed
+
 - **The docs say what several terminals on one node cost.** A node that drives
   several touchscreens binds beyond `127.0.0.1`, and its checkout and punch
   routes are anonymous, so the LAN its terminals share is its trust boundary:
@@ -253,7 +264,8 @@ and anything else on `kiosk.>` (rule-router rules, NATS permissions) together.
   from the kit; `internal/authfix` is gone. Kiosk's branding and SPA routes
   differ from the other applications' and stay its own.
 
-[Unreleased]: https://github.com/stone-age-io/kiosk/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/stone-age-io/kiosk/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/stone-age-io/kiosk/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/stone-age-io/kiosk/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/stone-age-io/kiosk/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/stone-age-io/kiosk/compare/v0.1.0...v0.1.1
