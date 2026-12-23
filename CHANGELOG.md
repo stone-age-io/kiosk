@@ -9,6 +9,12 @@ History before this file is in `git log`.
 
 ## [Unreleased]
 
+### Security
+
+- **PocketBase v0.43.3** (from v0.41.1). v0.43.2 fixes a security issue in how
+  it handles files. The kiosk has no file fields, so this is a precaution.
+  Nothing changes in config.
+
 ## [0.4.0] - 2026-12-19
 
 **Breaking** for an organization that already runs the controller, which
