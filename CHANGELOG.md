@@ -9,6 +9,10 @@ History before this file is in `git log`.
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-23
+
+PocketBase v0.43.3. Nothing to change in a deployment's config.
+
 ### Security
 
 - **PocketBase v0.43.3** (from v0.41.1). v0.43.2 fixes a security issue in how
@@ -270,7 +274,8 @@ and anything else on `kiosk.>` (rule-router rules, NATS permissions) together.
   from the kit; `internal/authfix` is gone. Kiosk's branding and SPA routes
   differ from the other applications' and stay its own.
 
-[Unreleased]: https://github.com/stone-age-io/kiosk/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/stone-age-io/kiosk/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/stone-age-io/kiosk/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/stone-age-io/kiosk/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/stone-age-io/kiosk/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/stone-age-io/kiosk/compare/v0.1.1...v0.2.0
