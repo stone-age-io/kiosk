@@ -29,8 +29,7 @@ func lifecycleEvent(t *testing.T, pub *captured) map[string]any {
 	return found
 }
 
-// The controller keeps instance_epc_index current from instance.lifecycle and
-// skips an empty rfid_epc, so every status transition must carry the unit's
+// Every status transition's instance.lifecycle event must carry the unit's
 // tag — including the two commit-package paths: a return routed to
 // maintenance, and a lost/damaged admin close that retires the unit.
 

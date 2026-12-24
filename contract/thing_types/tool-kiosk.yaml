@@ -18,7 +18,6 @@ operations:
   - publish_kiosk_rfid_read
   - publish_kiosk_heartbeat
   - reply_kiosk_command
-  - subscribe_kiosk_sighting
 metadata_schema:
   type: object
   properties:

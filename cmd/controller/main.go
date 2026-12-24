@@ -198,16 +198,6 @@ func main() {
 			return fmt.Errorf("subscribe heartbeats: %w", err)
 		}
 
-		// Sighting ingest: plain core-NATS fleet-wide subscriber for the lossy
-		// `sighting` family (location/sightings L3). Provisions the state bucket's seen family,
-		// resolves via instance_epc_index, upserts instance_location, mirrors down.
-		sightingIngest := controller.NewSightingIngest(aggCtx, app, js)
-		sightingSub, err := sightingIngest.Subscribe(nc)
-		if err != nil {
-			aggCancel()
-			return fmt.Errorf("subscribe sightings: %w", err)
-		}
-
 		// Override the standalone maintenance digest with the controller's
 		// fleet-wide snapshot fan-out. The standalone runner reads the local
 		// item_instances table, which is empty on the controller (instances
@@ -223,13 +213,6 @@ func main() {
 		// heartbeat registry, same as the maintenance override.
 		scheduler.RegisterRunner("open_checkouts", h.OpenCheckoutsDigestRunner(nc, hbRegistry))
 
-		// Override the standalone reconciliation digest with the controller's
-		// fleet compute. Unlike the two overrides above this needs no NATS
-		// fan-out — the controller's reconciliation reads its own DB (projected
-		// ledger + instance_location), so the runner just reuses
-		// computeReconciliation. Registered here for symmetry / fire-time resolve.
-		scheduler.RegisterRunner("reconciliation", h.ReconciliationDigestRunner())
-
 		// The platform's process contract: GET /api/ready. NATS fails here, since
 		// the controller does nothing without the bus. Discovery is skipped
 		// until nats.code is set: the controller has no kiosk code.
@@ -240,9 +223,6 @@ func main() {
 			agg.Stop()
 			if hbSub != nil {
 				_ = hbSub.Unsubscribe()
-			}
-			if sightingSub != nil {
-				_ = sightingSub.Unsubscribe()
 			}
 			aggCancel()
 			if discovery != nil {
@@ -295,8 +275,6 @@ func main() {
 		// Fleet liveness + remote admin endpoints. The heartbeats endpoint is
 		// the SPA's source of truth for the online/stale/offline badge; the
 		// inventory endpoints proxy controller→kiosk commands over NATS.
-		e.Router.GET("/api/controller/reconciliation", h.Reconciliation)
-		e.Router.GET("/api/controller/locations", h.Locations)
 		e.Router.GET("/api/controller/kiosks/heartbeats", h.HeartbeatsEndpoint(hbRegistry))
 		e.Router.GET("/api/controller/kiosks/{code}/inventory", h.InventorySnapshot(nc, hbRegistry))
 		e.Router.GET("/api/controller/kiosks/{code}/metrics", h.Metrics(nc, hbRegistry))

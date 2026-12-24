@@ -15,10 +15,8 @@ import (
 //	evt.<...>       kiosk -> controller, durable, JetStream
 //	cmd.<...>       controller -> kiosk, core NATS request/reply
 //	heartbeat       kiosk -> world, core NATS pub/sub, last-write-wins
-//	sighting.raw    gateway -> world, core NATS pub/sub, lossy last-write-wins
 //
-// sighting is kiosk's own channel for raw input, which ADR 0008 allows because
-// no stream captures it. The channel is what makes "is this in the stream?"
+// The channel is what makes "is this in the stream?"
 // answerable without thinking: the stream binds to "<prefix>.*.evt.>" and
 // that's it. Commands and heartbeats are outside the stream's filter space by
 // construction, not by exclusion-list discipline.
@@ -369,26 +367,4 @@ func HeartbeatSubject(kioskCode string) string {
 // kiosk's heartbeat subject.
 func HeartbeatFilter() string {
 	return SubjectPrefix() + ".*.heartbeat"
-}
-
-// SightingSubject is the subject an external gateway (or a custody reader, in
-// managed mode) publishes a raw location sighting on:
-// "<prefix>.<node_code>.sighting.raw". A new family `sighting`, sibling of
-// event/command/heartbeat — core NATS pub/sub, lossy, last-write-wins, OUTSIDE
-// the durable JetStream stream by construction (the stream binds only to
-// "<prefix>.*.evt.>"). Sightings are high-volume and we only ever want
-// latest, so a dropped one self-heals on the next read. Publish via the raw
-// conn, never events.Publish — it is not an event. The wire payload is always
-// RAW (carries tag_id, never a resolved instance code); resolution happens
-// subscriber-side. See docs/location-sightings-plan.md.
-func SightingSubject(nodeCode string) string {
-	return fmt.Sprintf("%s.%s.sighting.raw", SubjectPrefix(), nodeCode)
-}
-
-// SightingFilter is the controller-side subscription pattern over every node's
-// sighting subject. The controller subscribes plainly (like heartbeats, NOT the
-// durable consumer) and is the sole fleet-wide sighting subscriber; kiosks
-// subscribe only to their OWN SightingSubject in standalone mode.
-func SightingFilter() string {
-	return SubjectPrefix() + ".*.sighting.raw"
 }

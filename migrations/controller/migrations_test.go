@@ -47,6 +47,13 @@ func TestControllerMigrationsApplyCleanly(t *testing.T) {
 		}
 	}
 
+	// Dropped by 2001700000 after their own migrations created them.
+	for _, name := range []string{instanceLocationCollection, instanceEPCIndexCollection} {
+		if _, err := app.FindCollectionByNameOrId(name); err == nil {
+			t.Errorf("collection %q is still there", name)
+		}
+	}
+
 	// Controller-specific columns on open_checkouts (added by
 	// 2000500000_open_checkouts_kiosk_code.go).
 	open, err := app.FindCollectionByNameOrId("open_checkouts")

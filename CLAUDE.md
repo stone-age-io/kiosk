@@ -152,7 +152,7 @@ blank-imports `migrations/controller` for side effect.
 - `/api/controller/*` — controller-binary-only endpoints registered in
   `cmd/controller/main.go`, served by methods on `controller.Handlers`.
   The full list is in `cmd/controller/main.go` and [docs/api.md](docs/api.md);
-  beyond fleet reports, notifications, reconciliation/locations and the
+  beyond fleet reports, notifications and the
   timeclock/maintenance commands, the kiosk-proxy families are:
   `GET /api/controller/kiosks/heartbeats`, the inventory trio
   `GET .../kiosks/{code}/inventory` + `POST .../inventory/adjust` +
@@ -207,7 +207,7 @@ Three invariants:
 3. Events fire only **after** the DB transaction commits successfully, via
    `events.Publish`. Every NATS subject follows
    `<prefix>.<kiosk_code>.<channel>.<...>` where the channel segment is one of
-   `evt`, `cmd`, `heartbeat`, or `sighting`. That segment is what determines
+   `evt`, `cmd`, or `heartbeat`. That segment is what determines
    transport — the JetStream stream binds to `<prefix>.*.evt.>` and
    nothing else, so commands and heartbeats are outside the stream by
    construction rather than by exclusion-list discipline.
@@ -274,21 +274,6 @@ Three invariants:
    - **Heartbeats** — `<prefix>.<kiosk_code>.heartbeat`. Built via
      `events.HeartbeatSubject` / `events.HeartbeatFilter`. Last-write-wins,
      no persistence; durability would mask the very signal we care about.
-   - **Sightings** — `<prefix>.<node_code>.sighting.raw`. Built via
-     `events.SightingSubject` / `events.SightingFilter`. The lossy
-     last-write-wins family for advisory asset **location** (the
-     location/sightings feature; see [Location](docs/location-sightings-plan.md)).
-     **Gateways are external publishers** (off-platform — RFID-over-MQTT into
-     NATS's MQTT interface, or an HTTP→NATS bridge), NOT a kiosk reader mode;
-     the platform only consumes. The wire shape is always **raw** (carries a
-     `tag_id`, never a resolved instance code) and resolution is
-     subscriber-side: a standalone node resolves via the scan resolver
-     (`internal/sightings.ApplySighting` + the node subscriber), the controller
-     via `instance_epc_index` (`internal/controller.SightingIngest`, plain
-     subscribe). Last-observed is mirrored back to the owning node via the
-     `seen` family of `KIOSK_STATE`, sliced per node like `items`
-     (NOT WatchAll). Publish via the raw conn (`PublishBytes` /
-     `sightings.PublishCustodyReads`), never `events.Publish`.
    - **Commands** — `<prefix>.<kiosk_code>.cmd.<name>` (built via
      `events.CommandSubject` / `events.CommandSubscribePattern`). Request/
      reply, single attempt, ≤5 s reply timeout. The kiosk's dispatcher
@@ -299,7 +284,7 @@ Three invariants:
      never crosses the catalogue wire — serialized SKUs accepted, unlike
      adjust), `inventory.snapshot`,
      `checkout.close`, `checkout.snapshot` (read-only open-checkouts DTOs —
-     the reconciliation gather's live-snapshot source), the `instance.*` family
+     the Currently out gather's live-snapshot source), the `instance.*` family
      (`create`/`edit`/`set_status`/`snapshot` — `set_status` carries the
      target status as data and covers send-to-maintenance / return-to-service
      / retire / un-retire in one command — `create`/`edit` also carry the
@@ -454,10 +439,8 @@ without that property in mind.
 **Scan resolution lives in its own package** (`internal/scan`) with the
 data-access functions injected as `Lookups`. The resolver order encodes
 disambiguation: explicit prefix wins; otherwise instance code → item code →
-instance RFID → instance BLE → user code. RFID/BLE are **instance-only** —
-EPCs and BLE beacon ids are per-tag and live on `item_instances`
-(`rfid_epc` / `ble_id`), never on the SKU. The BLE leg makes sighting
-resolution source-agnostic (RFID vs BLE differs only here). Adding a new scan
+instance RFID → user code. RFID is **instance-only** — EPCs are per-tag and
+live on `item_instances` (`rfid_epc`), never on the SKU. Adding a new scan
 type means adding to the dispatch chain in `Resolver.Resolve`, not sprinkling
 lookups through handlers.
 
@@ -543,18 +526,12 @@ controller migrations on the shared `transactions` collection, so it renames
 only if `terminal_id` is absent, drops any leftover `door_id`, and ensures the
 `terminal_id` index + `enclosure_id`).
 
-Location/sightings migrations (the advisory asset-location layer — see
-`docs/location-sightings-plan.md`): kiosk-side
-`1803000000_instance_last_observed.go` (adds the advisory
-`item_instances.last_observed_*` columns — `_at`/`_zone`/`_gateway`/`_lat`/`_lon`,
-nullable, kiosk-local) and `1804000000_instance_ble_id.go` (adds
-`item_instances.ble_id`, the BLE analog of `rfid_epc`); controller-side
-`2001400000_instance_location.go` (the fleet `instance_location` view, unique on
-`(kiosk_code, instance_code)`), `2001500000_instance_epc_index.go`
-(the `rfid_epc` → owning-unit map the `SightingIngest` resolves against) and
-`2001600000_epc_index_item.go` (adds `item_code`/`item_name` to that index).
-Kiosk-side `1805000000_reconciliation_digest.go` extends `report_key` with
-`reconciliation` + seeds the `digest.reconciliation` template.
+Location migrations, all undone: the kiosk tracks custody only, not where a
+thing was last seen. Kiosk-side `1803000000`–`1805000000` added
+`item_instances.last_observed_*`, `ble_id` and the reconciliation digest, and
+`1806000000_drop_location.go` drops them; controller-side
+`2001400000`–`2001600000` added `instance_location` and `instance_epc_index`,
+and `2001700000_drop_location.go` drops them.
 
 **Scheduled-report delivery shapes.** `internal/scheduler` dispatches each
 `scheduled_reports` row through one of two registries: `reportRunners` (the
@@ -578,9 +555,6 @@ skip it entirely in managed mode (the controller owns the schedule rows, cron,
 and SMTP send there); so for any one deployment exactly one binary runs it and
 there is no double-send. On a standalone virtual timeclock terminal this is what
 makes the `digest.timeclock` / `digest.timeclock_self` reports actually fire.
-The `reconciliation` report (expected vs last-observed location) is an ordinary
-`reportRunners` entry that both `cmd/kiosk` and `cmd/controller` register via
-`scheduler.RegisterRunner("reconciliation", …)`.
 
 `touchKiosk` in `internal/controller/consumer.go` advances
 `last_transaction_at` only from the event's own `completed_at`,
@@ -899,33 +873,6 @@ The scan composable skips when an `<input>`, `<textarea>`, `<select>`, or
 contenteditable has focus. If you're adding a screen where the scan flow
 should keep working, don't put a focused input in it.
 
-**Locations map: OpenFreeMap, WebGL, and the one lazy route.** The Locations
-map (`composables/useLeafletMap.ts`, `AdminLocationsView`) moved off CARTO's
-`dark_all` rasters because CARTO put them behind an API key and is retiring
-them. This SPA is fixed-dark, so `dark_all` was the only basemap here and there
-was nothing to fall back to. Its replacement is OpenFreeMap's **fiord** — a
-designed dark style that needs no brightness lift, keyless, uncapped and
-self-hostable. Three consequences:
-
-- **It is a MapLibre style document, not a `{z}/{x}/{y}` template**, so it
-  renders through `L.maplibreGL` onto a **WebGL canvas** rather than
-  `L.tileLayer`. Everything drawn on top is unchanged Leaflet — the `divIcon`
-  dots, their `L.circle` halos and the cluster group are all overlay panes above
-  the canvas. But the basemap now needs WebGL, which is worth remembering
-  because this same SPA also runs on the mini-PC appliance.
-- **`maplibre-gl` is pinned to 5, not 6.** v5 inlines its tile-parsing worker;
-  v6 resolves it as a sibling file Vite never emits once the library is in a
-  hashed chunk, and **nothing throws and nothing reaches the console** — the
-  style loads and its background layer paints, so water, landuse, roads and
-  labels vanish together. On a fixed-dark SPA that failure is near-invisible: it
-  reads as a plain dark panel with dots on it. v5 is also what OpenFreeMap's own
-  quick start pins.
-- **`admin-locations` is the only lazily-imported route in `router.ts`**, and
-  that is load-bearing rather than stylistic. Every other route is a static
-  import, so a static import here would put MapLibre's ~275 kB gzipped into the
-  first load of the checkout screen — the view that actually runs on the
-  appliance and never shows a map. Keep it behind `() => import(...)`.
-
 **Kiosk detail page.** On the controller, `/admin/kiosks` is a list view
 that polls `/api/controller/kiosks/heartbeats` every 10 s for online
 badges; clicking a row navigates to `/admin/kiosks/:code` (the
@@ -959,7 +906,7 @@ do not treat it as a generic error.
 `kiosk.yaml` (or `controller.yaml` for the controller binary) in CWD; override
 with `KIOSK_CONFIG=/path`. Most YAML keys have a `KIOSK_*` env-var override:
 prefix `KIOSK_`, dots → underscores, uppercase. Env wins over file. The
-exceptions are `location.*`, `rfid.allow_mock` and the `rfid.readers` map,
+exceptions are `rfid.allow_mock` and the `rfid.readers` map,
 which are YAML-only. `kiosk.code`
 and `kiosk.location_code` are required and validated at startup **except** when
 `KIOSK_ROLE=controller` is set (the controller's `main()` sets this before
@@ -975,7 +922,7 @@ the controller publishes to.
 
 **Two KV buckets, key families inside.** The controller writes `KIOSK_CATALOG`
 (`items.<kiosk>.<item>`, `users.<user>`, `groups.<group>`) and `KIOSK_STATE`
-(`punch.<user>`, `open.<user>`, `seen.<kiosk>.<instance>`). Code touches a family
+(`punch.<user>`, `open.<user>`). Code touches a family
 only through `kvx.Family`, whose `Store` adds and strips the prefix and lists keys
 filtered on the server, so a sync that deletes keys missing from the database
 cannot reach another family. Do not add a bucket per concept: each bucket is a

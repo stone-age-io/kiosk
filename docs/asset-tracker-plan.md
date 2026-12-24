@@ -3,8 +3,9 @@
 Status: **Phases 1–5 merged to `main`** (landed on `asset-tracker-foundation` 2026-06-27,
 green: `go test ./...` + `vue-tsc`). Living doc; update as phases land.
 The foundation (custody + per-cabinet RFID partition + multi-reader/terminal topology) is in;
-location/sightings L1–L4 have since landed too (see
-[location-sightings-plan](location-sightings-plan.md)).
+location/sightings L1–L4 landed too, and were **removed on 2026-12-24**: the kiosk tracks
+custody only. The passages below about location, gateways and zones describe that removed
+layer.
 
 ## North-star
 
@@ -218,16 +219,9 @@ empty — unchanged.
 
 ## Deferred (shaped-for, not in this plan)
 
-- **Location / sightings — landed (L1–L4, merged to `main`): see [`docs/location-sightings-plan.md`](location-sightings-plan.md).**
-  Gateways are **external publishers** (off-platform; RFID-over-MQTT or an HTTP→NATS bridge) —
-  **not** a kiosk reader mode. One raw sighting shape `{tag_id, gateway_id, zone?, lat?, lon?,
-  observed_at, rssi?}` on a new lossy `sighting` NATS family (outside the durable stream),
-  resolved subscriber-side (standalone node via the scan resolver; controller via an EPC index).
-  Advisory `last_observed_*` projection mirrored to the owning node through the `seen` family of
-  `KIOSK_STATE`, sliced like the `items` family of `KIOSK_CATALOG` (`seen.<code>.>`, not
-  WatchAll). Reconciliation (custody vs location diff) = the real value.
-  Phased L1 (node-local custody-read stamp, zero transport) → L2 (gateway wire contract,
-  standalone+NATS) → L3 (controller aggregation + fleet mirror) → L4 (reconciliation + BLE).
+- **Location / sightings — landed (L1–L4), then removed on 2026-12-24.** Where a thing was
+  last seen is not custody. The design is in git history (`docs/location-sightings-plan.md`,
+  up to v0.4.1).
 - **Access-control vendor integration.** Wire a real lock/badge system as the publisher of
   `cart.start`/`read.trigger`. Lock→enclosure + badge→worker resolution in an adapter (or
   node-side via the scan resolver).

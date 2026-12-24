@@ -35,7 +35,7 @@ features. Read [Overview](overview.md) first.
 - **[API Reference](api.md)**: the custom `/api/kiosk/*`, `/api/controller/*`
   and `/api/self/timeclock/*` endpoints, and the PocketBase collection rules.
 - **[Wire Protocol](protocol.md)**: every NATS subject (events, commands,
-  heartbeats, sightings) with its payload and reply shapes, and the KV
+  heartbeats) with its payload and reply shapes, and the KV
   buckets. Read it to connect an external system to the kiosk over NATS.
 - **[Schema](schema.md)**: the collections (the `time_punches` ledger
   included), controller-only fields, the worker-auth migration of the
@@ -76,8 +76,6 @@ status line, the decisions behind the design, and what is still deferred.
 - **[Asset-Tracker Generalization](asset-tracker-plan.md)**: custody and
   coarse location on a jobsite, many readers and enclosures per kiosk node,
   and the "smart cache" form factor.
-- **[Location & Sightings](location-sightings-plan.md)**: the advisory
-  asset-location layer, external gateways and `last_observed_*`.
 - **[Northwind Demo](demo-plan.md)**: a demo estate with three kiosk nodes, a
   timeclock terminal and a controller. The fixture and both `demo-seed`
   subcommands are done. To start one kiosk node alone, run

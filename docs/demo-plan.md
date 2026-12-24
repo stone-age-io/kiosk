@@ -212,7 +212,7 @@ users, groups — and the package comment is explicit about the exclusions. What
 
 - `quantity_on_hand` and `reorder_threshold`, named as kiosk-local; `applyItem`
   will not overwrite them on a resync.
-- **`item_instances` entirely.** Serial, `rfid_epc`, `ble_id`, `status`,
+- **`item_instances` entirely.** Serial, `rfid_epc`, `status`,
   `enclosure_id`. Not in the payload: *"RFID EPCs and per-unit serials live on
   item_instances, not on the SKU."*
 
@@ -345,9 +345,7 @@ carry a quantity for those rows.
 `config.RFIDConfig.EnclosureIDs()` — the enclosure registry is the YAML, not the
 database. The fixture's enclosure ids
 must match the demo `kiosk.yaml` files exactly, and that coupling deserves a comment
-in both places. (`GET /api/kiosk/locations` likewise reads
-`item_instances.last_observed_*`; "location" here is advisory sighting state, never
-a catalogue table.)
+in both places.
 
 **Uniqueness that will bite a careless fixture:** `open_checkouts.serial` is
 unique-when-non-empty, and `item_instances.rfid_epc` is unique-when-non-empty and
@@ -725,12 +723,12 @@ unlike `acc.{location}.{type}.{thing}`. The kiosk code *is* the Thing code, so t
 subject prefix is `kiosk.{thing}`, and `TestKioskSubjectPrefixesMatchTheWireFormat`
 holds it there.
 
-**Operations** — sixteen, one per real subject, in `contract.go`. The ledger four
+**Operations** — fifteen, one per real subject, in `contract.go`. The ledger four
 (`evt.transaction.complete`, `event.item.{checkout,return,consume}`), the
 admin-close (`evt.checkout.admin_close`), inventory and instance audits, the
 punch, the three notification contexts (`evt.receipt.transaction`,
 `evt.alert.lowstock`, `evt.alert.maintenance`), `evt.integrity.rebuild`,
-`evt.scan.rfid.observed`, the `heartbeat`, `cmd.>` and `sighting.raw`.
+`evt.scan.rfid.observed`, the `heartbeat` and `cmd.>`.
 
 The item-action question this document left open resolved itself the moment it was
 written down: **one operation per action, not a wildcard.** A publish operation
@@ -764,7 +762,7 @@ here.
 
 **The controller declares no operations, and that is the finding.** Every subject
 it touches belongs to some other Thing: it requests on each kiosk's `command.`
-subtree, subscribes their heartbeats and sightings, and consumes their events
+subtree, subscribes their heartbeats, and consumes their events
 through the stream. An operation's suffix composes against its *own* type's
 prefix, so any entry would have rendered `app.kiosk.<code>.…` on the Thing Type
 screen — a subject nothing publishes on and nothing listens to. The access

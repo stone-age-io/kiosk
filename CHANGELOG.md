@@ -9,6 +9,31 @@ History before this file is in `git log`.
 
 ## [Unreleased]
 
+**Breaking:** the kiosk no longer tracks where a thing was last seen. It is a
+custody system: who has what. Upgrade the controller and every kiosk node
+together. The upgrade deletes the data listed under Removed.
+
+### Removed
+
+- **Asset location (sightings).** No gateway ingest, no BLE id, no "last seen"
+  zone or GPS position, no Locations or Reconciliation page. RFID checkout is
+  unchanged: `counter_scan`, `enclosure_diff` and `evt.scan.rfid.observed`
+  work as before.
+- **On the wire:** the `kiosk.{code}.sighting.raw` subject, the `seen` family
+  of `KIOSK_STATE`, and the `last_observed_*` fields of the
+  `instance.snapshot` reply. Old `seen.*` keys stay in an existing bucket, and
+  nothing reads them.
+- **Routes:** `/api/kiosk/reconciliation`, `/api/kiosk/locations` and their
+  `/api/controller/*` counterparts.
+- **Config:** the `location:` block and `rfid.readers.{reader_id}.zone`. A file
+  that still has them loads, and they do nothing.
+- **Data:** `item_instances.ble_id` and `last_observed_*`, the controller's
+  `instance_location` and `instance_epc_index` collections, the
+  `digest.reconciliation` template, and every scheduled report of that type.
+- **In `contract/`:** the `sighting.raw` grants of the `kiosk-node` and
+  `kiosk-controller` roles, and the `subscribe_kiosk_sighting` operation.
+- **Leaflet and MapLibre** are gone from the UI bundle.
+
 ## [0.4.1] - 2026-12-23
 
 PocketBase v0.43.3. Nothing to change in a deployment's config.
@@ -92,7 +117,7 @@ controller and every kiosk node together.
   receipt with no worker name and no worker address.
 - **A history service may read `KIOSK_EVENTS`** with
   `DROP_FIELDS=cred,note,notes,reason`, so it keeps no text people write
-  ([Wire Protocol](docs/protocol.md#6-streams-and-kv-buckets)).
+  ([Wire Protocol](docs/protocol.md#5-streams-and-kv-buckets)).
 
 ### Removed
 

@@ -27,6 +27,5 @@ publish_permissions:
   - "$JS.FC.KV_KIOSK_STATE.>"
 subscribe_permissions:
   - "kiosk.*.heartbeat"
-  - "kiosk.*.sighting.raw"
   - "_INBOX.>"
   - "$SRV.>"

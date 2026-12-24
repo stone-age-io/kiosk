@@ -499,9 +499,8 @@ func buildAdminCloseInstanceLifecyclePayload(in AdminCloseInput, itemRec *core.R
 }
 
 // instanceCodeAndEPC reads a unit's code and current tag id for its lifecycle
-// event, so the controller's instance_epc_index stays current on every status
-// transition, not just create and set_status. Best-effort: a lookup failure
-// leaves both empty, which the controller treats as "no tag to index".
+// event, so every status transition names the unit and its tag, not just create
+// and set_status. Best-effort: a lookup failure leaves both empty.
 func instanceCodeAndEPC(app core.App, instanceID string) (code, epc string) {
 	rec, err := app.FindRecordById("item_instances", instanceID)
 	if err != nil {

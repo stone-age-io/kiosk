@@ -1,9 +1,8 @@
 name: kiosk-node
-description: "A kiosk node. Publishes its ledger events, heartbeat and sightings, answers the controller's commands, and reads the controller's KIOSK_CATALOG and KIOSK_STATE buckets. It writes no bucket."
+description: "A kiosk node. Publishes its ledger events and heartbeat, answers the controller's commands, and reads the controller's KIOSK_CATALOG and KIOSK_STATE buckets. It writes no bucket."
 publish_permissions:
   - "kiosk.*.evt.>"
   - "kiosk.*.heartbeat"
-  - "kiosk.*.sighting.raw"
   - "_INBOX.>"
   - "$JS.API.INFO"
   - "$JS.API.STREAM.INFO.KV_KIOSK_CATALOG"
@@ -20,6 +19,5 @@ publish_permissions:
   - "$JS.FC.KV_KIOSK_STATE.>"
 subscribe_permissions:
   - "kiosk.*.cmd.>"
-  - "kiosk.*.sighting.raw"
   - "_INBOX.>"
   - "$SRV.>"

@@ -5,8 +5,8 @@
 //
 //   - KIOSK_CATALOG: items (<kiosk_code>.<item_code>), users (<user_code>) and
 //     groups (<group_code>), published from the controller's database.
-//   - KIOSK_STATE: punch (<user_code>), open (<user_code>) and seen
-//     (<kiosk_code>.<instance_id>), projected from KIOSK_EVENTS.
+//   - KIOSK_STATE: punch (<user_code>) and open (<user_code>), projected from
+//     KIOSK_EVENTS.
 //
 // They were six buckets, one per family. One NATS permission block per bucket
 // made the controller's user JWT larger than nats-server's default
@@ -42,7 +42,6 @@ const (
 	Groups = "groups" // KIOSK_CATALOG: <group_code>
 	Punch  = "punch"  // KIOSK_STATE: <user_code>
 	Open   = "open"   // KIOSK_STATE: <user_code>
-	Seen   = "seen"   // KIOSK_STATE: <kiosk_code>.<instance_id>
 )
 
 // Store is one key family of a bucket. Keys are relative to the family.
@@ -81,12 +80,11 @@ func EnsureCatalog(ctx context.Context, js jetstream.JetStream, bucket string) (
 	return kv, nil
 }
 
-// EnsureState creates or updates the state bucket. Controller only; the
-// aggregator and the sighting ingest both call it, with the same config.
+// EnsureState creates or updates the state bucket. Controller only.
 func EnsureState(ctx context.Context, js jetstream.JetStream) (jetstream.KeyValue, error) {
 	kv, err := js.CreateOrUpdateKeyValue(ctx, jetstream.KeyValueConfig{
 		Bucket:      StateBucket,
-		Description: "Kiosk fleet state, projected by the controller and watched by managed nodes: punch.<user_code>, open.<user_code>, seen.<kiosk_code>.<instance_id>.",
+		Description: "Kiosk fleet state, projected by the controller and watched by managed nodes: punch.<user_code>, open.<user_code>.",
 		History:     1,
 	})
 	if err != nil {

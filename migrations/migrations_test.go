@@ -121,6 +121,82 @@ func TestMigrationsAreIdempotent(t *testing.T) {
 	}
 }
 
+// TestDropLocation runs 1806000000 against a database that used the feature: an
+// observed unit, an edited template and a schedule. The unit survives without
+// the location fields, and the report key, its schedule and its template go.
+func TestDropLocation(t *testing.T) {
+	app := newApp(t)
+	if _, err := core.NewMigrationsRunner(app, core.AppMigrations).Up(); err != nil {
+		t.Fatalf("migrations up: %v", err)
+	}
+	for _, up := range []func(core.App) error{
+		addInstanceLastObservedUp,
+		addInstanceBLEIDUp,
+		func(app core.App) error { return extendScheduledReportsKey(app, "reconciliation") },
+	} {
+		if err := up(app); err != nil {
+			t.Fatalf("restore the old schema: %v", err)
+		}
+	}
+	add := func(collection string, values map[string]any) string {
+		t.Helper()
+		col, err := app.FindCollectionByNameOrId(collection)
+		if err != nil {
+			t.Fatalf("find %s: %v", collection, err)
+		}
+		rec := core.NewRecord(col)
+		rec.Load(values)
+		if err := app.Save(rec); err != nil {
+			t.Fatalf("save %s: %v", collection, err)
+		}
+		return rec.Id
+	}
+	item := add("items", map[string]any{"code": "DR", "name": "Driver", "type": "tool",
+		"tracking_mode": "serialized", "active": true})
+	unit := add("item_instances", map[string]any{"item": item, "code": "DR-1", "status": "in_service",
+		"rfid_epc": "e280aa", "ble_id": "beacon-1", "last_observed_zone": "Yard"})
+	kept := add("scheduled_reports", map[string]any{"report_key": "maintenance", "cadence": "daily", "hour": 6})
+	gone := add("scheduled_reports", map[string]any{"report_key": "reconciliation", "cadence": "daily", "hour": 6})
+	add("notification_templates", map[string]any{"event_type": "digest.reconciliation",
+		"name": "Reconciliation digest", "subject": "s", "body": "b"})
+
+	// Twice: the second run finds nothing left to drop.
+	for range 2 {
+		if err := dropLocationUp(app); err != nil {
+			t.Fatalf("dropLocationUp: %v", err)
+		}
+	}
+
+	rec, err := app.FindRecordById("item_instances", unit)
+	if err != nil {
+		t.Fatalf("the unit did not survive: %v", err)
+	}
+	if rec.GetString("code") != "DR-1" || rec.GetString("rfid_epc") != "e280aa" {
+		t.Errorf("unit = %s/%s, want DR-1/e280aa", rec.GetString("code"), rec.GetString("rfid_epc"))
+	}
+	for _, name := range []string{"last_observed_at", "last_observed_zone", "last_observed_gateway",
+		"last_observed_lat", "last_observed_lon", "ble_id"} {
+		if rec.Collection().Fields.GetByName(name) != nil {
+			t.Errorf("item_instances.%s is still there", name)
+		}
+	}
+	if _, err := app.FindRecordById("scheduled_reports", kept); err != nil {
+		t.Errorf("the maintenance schedule did not survive: %v", err)
+	}
+	if _, err := app.FindRecordById("scheduled_reports", gone); err == nil {
+		t.Error("the reconciliation schedule is still there")
+	}
+	if n, err := app.CountRecords("notification_templates", dbx.HashExp{"event_type": "digest.reconciliation"}); err != nil || n != 0 {
+		t.Errorf("reconciliation templates = %d (%v), want 0", n, err)
+	}
+	reports, _ := app.FindCollectionByNameOrId("scheduled_reports")
+	for _, v := range reports.Fields.GetByName("report_key").(*core.SelectField).Values {
+		if v == "reconciliation" {
+			t.Error("report_key still allows reconciliation")
+		}
+	}
+}
+
 // TestRecomputeReconcilesSerializedQty verifies the live reconciliation
 // (instances.RecomputeItemQuantity) sets a serialized item's quantity_on_hand
 // to its non-retired instance count, leaves quantity-tracked items alone,

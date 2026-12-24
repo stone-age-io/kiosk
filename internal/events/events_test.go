@@ -117,8 +117,8 @@ func TestPublishSetsTSAndMsgID(t *testing.T) {
 }
 
 // The stream subject and the controller's consumer filters, through the kit's
-// overlap check (ADR 0008): every filter is inside the stream, and commands,
-// heartbeats and sightings are outside it.
+// overlap check (ADR 0008): every filter is inside the stream, and commands and
+// heartbeats are outside it.
 func TestStreamCapturesOnlyEvents(t *testing.T) {
 	stream := StreamSubjectFilter()
 	for _, f := range []string{TransactionCompleteFilter(), ItemActionFilter(), InventoryAdjustFilter(),
@@ -128,7 +128,7 @@ func TestStreamCapturesOnlyEvents(t *testing.T) {
 			t.Errorf("consumer filter %s is outside the stream subject %s", f, stream)
 		}
 	}
-	for _, f := range []string{CommandSubscribePattern("K1"), HeartbeatFilter(), SightingFilter()} {
+	for _, f := range []string{CommandSubscribePattern("K1"), HeartbeatFilter()} {
 		if kitsubjects.Overlap(stream, f) {
 			t.Errorf("%s is not an event but the stream subject %s captures it", f, stream)
 		}
