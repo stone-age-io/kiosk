@@ -9,6 +9,8 @@ History before this file is in `git log`.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-24
+
 **Breaking:** the kiosk no longer tracks where a thing was last seen. It is a
 custody system: who has what. Upgrade the controller and every kiosk node
 together. The upgrade deletes the data listed under Removed.
@@ -299,7 +301,8 @@ and anything else on `kiosk.>` (rule-router rules, NATS permissions) together.
   from the kit; `internal/authfix` is gone. Kiosk's branding and SPA routes
   differ from the other applications' and stay its own.
 
-[Unreleased]: https://github.com/stone-age-io/kiosk/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/stone-age-io/kiosk/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/stone-age-io/kiosk/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/stone-age-io/kiosk/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/stone-age-io/kiosk/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/stone-age-io/kiosk/compare/v0.2.0...v0.3.0
