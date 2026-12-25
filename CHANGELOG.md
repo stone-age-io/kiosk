@@ -9,6 +9,8 @@ History before this file is in `git log`.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-24
+
 ### Added
 
 - **A worker's badge can differ from their code.** Workers have an optional
@@ -311,7 +313,8 @@ and anything else on `kiosk.>` (rule-router rules, NATS permissions) together.
   from the kit; `internal/authfix` is gone. Kiosk's branding and SPA routes
   differ from the other applications' and stay its own.
 
-[Unreleased]: https://github.com/stone-age-io/kiosk/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/stone-age-io/kiosk/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/stone-age-io/kiosk/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/stone-age-io/kiosk/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/stone-age-io/kiosk/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/stone-age-io/kiosk/compare/v0.3.0...v0.4.0
