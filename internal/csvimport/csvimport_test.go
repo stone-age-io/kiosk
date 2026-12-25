@@ -482,6 +482,96 @@ func TestTemplates_RoundTripThroughRun(t *testing.T) {
 
 // A file without a badge column must leave badges alone: clearing them would
 // make every replaced card's old code scan again.
+// Excel saves CSV two ways, and a staff list arrives in either.
+func TestRun_ReadsBothExcelFormats(t *testing.T) {
+	app := setupApp(t)
+	for _, tc := range []struct{ name, code, body string }{
+		{"CSV UTF-8, with a byte order mark", "W001", "\ufeffcode,name,email\r\nW001,José Muñoz,w1@example.com\r\n"},
+		{"plain CSV, Windows-1252", "W002", "code,name,email\r\nW002,Jos\xe9 Mu\xf1oz,w2@example.com\r\n"},
+		{"UTF-8 with no mark", "W003", "code,name,email\nW003,José Muñoz,w3@example.com\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			result, err := Run(app, KindUsers, strings.NewReader(tc.body), false)
+			if err != nil {
+				t.Fatalf("Run: %v", err)
+			}
+			if result.RowsInserted != 1 {
+				t.Fatalf("rows: %+v", result.Rows)
+			}
+			rec, err := app.FindFirstRecordByFilter("users", "code = {:c}", dbx.Params{"c": tc.code})
+			if err != nil {
+				t.Fatalf("user lookup: %v", err)
+			}
+			if got := rec.GetString("name"); got != "José Muñoz" {
+				t.Errorf("name = %q, want José Muñoz", got)
+			}
+		})
+	}
+}
+
+// A column the file lacks leaves an existing record alone. A blank cell in one it has still
+// resets the field, and a new record still gets the defaults.
+func TestRun_MissingColumnsLeaveExistingRecordsAlone(t *testing.T) {
+	app := setupApp(t)
+	for _, tc := range []struct {
+		kind              Kind
+		full, short, zero string
+		kept, reset       map[string]any
+	}{
+		{
+			kind:  KindUsers,
+			full:  "code,name,email,phone,role,group,active,badge\nX1,Sam,sam@example.com,555,foreman,elec,false,04A1",
+			short: "code,name\nX1,Sam",
+			zero:  "code,name,email,phone,role,group,active,badge\nX1,Sam,sam@example.com,,,,,",
+			kept:  map[string]any{"email": "sam@example.com", "phone": "555", "role": "foreman", "active": false, "badge": "04A1"},
+			reset: map[string]any{"phone": "", "role": "worker", "group": "", "active": true, "badge": ""},
+		},
+		{
+			kind:  KindItems,
+			full:  "code,name,type,unit,tracking_mode,category,active,notes,reorder_threshold\nX1,Drill,tool,each,serialized,Power,false,old,5",
+			short: "code,name,type,quantity_on_hand\nX1,Drill,tool,99",
+			zero:  "code,name,type,unit,category,active,notes,reorder_threshold\nX1,Drill,tool,,,,,",
+			kept: map[string]any{"unit": "each", "tracking_mode": "serialized", "category": "Power", "active": false,
+				"notes": "old", "reorder_threshold": 5.0, "quantity_on_hand": 0.0},
+			reset: map[string]any{"unit": "", "category": "", "active": true, "notes": "", "reorder_threshold": 0.0},
+		},
+		{
+			kind:  KindGroups,
+			full:  "code,name,contact_email,contact_phone,notes,active\nX1,Crew,crew@example.com,555,old,false",
+			short: "code,name\nX1,Crew",
+			zero:  "code,name,contact_email,contact_phone,notes,active\nX1,Crew,,,,",
+			kept:  map[string]any{"contact_email": "crew@example.com", "contact_phone": "555", "notes": "old", "active": false},
+			reset: map[string]any{"contact_email": "", "contact_phone": "", "notes": "", "active": true},
+		},
+	} {
+		t.Run(string(tc.kind), func(t *testing.T) {
+			importThenCheck := func(step, body string, want map[string]any) *core.Record {
+				t.Helper()
+				result, err := Run(app, tc.kind, strings.NewReader(body), false)
+				if err != nil || result.RowsErrored != 0 {
+					t.Fatalf("%s: err = %v, result = %+v", step, err, result)
+				}
+				rec, err := app.FindFirstRecordByFilter(string(tc.kind), "code = 'X1'")
+				if err != nil {
+					t.Fatalf("%s: lookup: %v", step, err)
+				}
+				for field, v := range want {
+					if got := rec.Get(field); got != v {
+						t.Errorf("%s: %s = %v, want %v", step, field, got, v)
+					}
+				}
+				return rec
+			}
+			group := importThenCheck("full file", tc.full, tc.kept).GetString("group")
+			after := importThenCheck("file with columns missing", tc.short, tc.kept).GetString("group")
+			if after != group {
+				t.Errorf("group = %q after a file without the column, want %q", after, group)
+			}
+			importThenCheck("blank cells", tc.zero, tc.reset)
+		})
+	}
+}
+
 func TestRun_Users_BadgeColumn(t *testing.T) {
 	app := setupApp(t)
 	run := func(lines ...string) {

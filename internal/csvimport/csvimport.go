@@ -16,6 +16,7 @@
 package csvimport
 
 import (
+	"bytes"
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/csv"
@@ -23,8 +24,10 @@ import (
 	"fmt"
 	"io"
 	"strings"
+	"unicode/utf8"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"golang.org/x/text/encoding/charmap"
 
 	"github.com/stone-age-io/kiosk/internal/dberr"
 )
@@ -96,7 +99,15 @@ const (
 // save still hits PB's unique index on `code` and surfaces as
 // INSERT_FAILED on the affected row — the rest of the batch is unaffected.
 func Run(app core.App, kind Kind, r io.Reader, dryRun bool) (*Result, error) {
-	rows, err := csv.NewReader(r).ReadAll()
+	raw, err := io.ReadAll(r)
+	if err != nil {
+		return nil, fmt.Errorf("read CSV: %w", err)
+	}
+	text, err := decode(raw)
+	if err != nil {
+		return nil, fmt.Errorf("decode CSV: %w", err)
+	}
+	rows, err := csv.NewReader(bytes.NewReader(text)).ReadAll()
 	if err != nil {
 		return nil, fmt.Errorf("invalid CSV: %w", err)
 	}
@@ -192,6 +203,17 @@ func loadByCode(app core.App, coll string) (map[string]*core.Record, error) {
 
 // ---- shared helpers ----
 
+// decode returns the file as UTF-8 with no byte order mark, from either format Excel
+// saves. "CSV UTF-8" starts with a mark, which would otherwise become part of the first
+// header, so `code` would not be found. Plain "CSV" is Windows-1252, and its accented
+// letters would be stored as broken text.
+func decode(raw []byte) ([]byte, error) {
+	if utf8.Valid(raw) {
+		return bytes.TrimPrefix(raw, []byte("\ufeff")), nil
+	}
+	return charmap.Windows1252.NewDecoder().Bytes(raw)
+}
+
 func normalizeHeaders(headers []string) map[string]int {
 	out := make(map[string]int, len(headers))
 	for i, h := range headers {
@@ -206,6 +228,19 @@ func csvCol(headers map[string]int, row []string, name string) string {
 		return ""
 	}
 	return strings.TrimSpace(row[i])
+}
+
+// setColumns writes one row's values, keyed by column name, which is also the field name.
+// On an existing record it skips every column the file does not have: a staff list with only
+// names must not reactivate people, demote foremen, or put a replaced card's old code back in
+// use. A blank cell in a column the file does have still clears or resets the field. A new
+// record takes every value, which is where its defaults come from.
+func setColumns(rec *core.Record, headers map[string]int, data map[string]any) {
+	for col, v := range data {
+		if _, ok := headers[col]; ok || rec.IsNew() {
+			rec.Set(col, v)
+		}
+	}
 }
 
 // parseCSVInt mirrors the kiosk-side legacy importer: empty or unparseable
@@ -280,8 +315,11 @@ func upsertItemRow(app core.App, coll *core.Collection, existing map[string]*cor
 	if typ != "tool" && typ != "consumable" {
 		errs = append(errs, Error{Code: "INVALID_TYPE", Message: "type must be 'tool' or 'consumable'"})
 	}
+	prev, isUpdate := existing[code]
 	tracking := csvCol(headers, row, "tracking_mode")
-	if tracking == "" {
+	if _, ok := headers["tracking_mode"]; !ok && isUpdate {
+		tracking = prev.GetString("tracking_mode") // it decides the quantity rule below
+	} else if tracking == "" {
 		tracking = "quantity"
 	}
 	if tracking != "quantity" && tracking != "serialized" {
@@ -292,32 +330,25 @@ func upsertItemRow(app core.App, coll *core.Collection, existing map[string]*cor
 	}
 
 	data := map[string]any{
-		"code":          code,
-		"name":          name,
-		"type":          typ,
-		"unit":          csvCol(headers, row, "unit"),
-		"tracking_mode": tracking,
-		"category":      csvCol(headers, row, "category"),
-		"active":        parseCSVBool(csvCol(headers, row, "active"), true),
-		"notes":         csvCol(headers, row, "notes"),
+		"code":              code,
+		"name":              name,
+		"type":              typ,
+		"unit":              csvCol(headers, row, "unit"),
+		"tracking_mode":     tracking,
+		"category":          csvCol(headers, row, "category"),
+		"active":            parseCSVBool(csvCol(headers, row, "active"), true),
+		"notes":             csvCol(headers, row, "notes"),
+		"reorder_threshold": parseCSVInt(csvCol(headers, row, "reorder_threshold")),
 	}
-	// Only set quantity fields if the column is present in the CSV — omission
-	// means "leave as-is" on update, "default to 0" on insert (PB's number
-	// field zero-default applies). The csvimport tests pin this contract.
-	//
 	// For serialized items quantity_on_hand is DERIVED from the active instance
 	// count (kept in sync by the instances recompute hook), so a CSV value is
 	// meaningless — silently ignore it rather than erroring a whole row over an
 	// optional, now-managed column. reorder_threshold stays settable: it's the
 	// low-stock threshold against the derived count and is still meaningful.
-	if _, ok := headers["quantity_on_hand"]; ok && tracking != "serialized" {
+	if tracking != "serialized" {
 		data["quantity_on_hand"] = parseCSVInt(csvCol(headers, row, "quantity_on_hand"))
 	}
-	if _, ok := headers["reorder_threshold"]; ok {
-		data["reorder_threshold"] = parseCSVInt(csvCol(headers, row, "reorder_threshold"))
-	}
 
-	prev, isUpdate := existing[code]
 	if dryRun {
 		if isUpdate {
 			return RowResult{Code: code, Name: name, Action: ActionUpdate}
@@ -326,9 +357,7 @@ func upsertItemRow(app core.App, coll *core.Collection, existing map[string]*cor
 	}
 
 	if isUpdate {
-		for k, v := range data {
-			prev.Set(k, v)
-		}
+		setColumns(prev, headers, data)
 		if err := app.Save(prev); err != nil {
 			return errorRow(code, name, Error{Code: "UPDATE_FAILED", Message: err.Error()})
 		}
@@ -336,9 +365,7 @@ func upsertItemRow(app core.App, coll *core.Collection, existing map[string]*cor
 	}
 
 	rec := core.NewRecord(coll)
-	for k, v := range data {
-		rec.Set(k, v)
-	}
+	setColumns(rec, headers, data)
 	if err := app.Save(rec); err != nil {
 		return errorRow(code, name, Error{Code: "INSERT_FAILED", Message: err.Error()})
 	}
@@ -409,18 +436,16 @@ func upsertUserRow(app core.App, coll *core.Collection, existing map[string]*cor
 		}
 		rec.SetPassword(pw)
 	}
-	rec.Set("code", code)
-	rec.Set("name", name)
-	rec.Set("email", csvCol(headers, row, "email"))
-	rec.Set("phone", csvCol(headers, row, "phone"))
-	rec.Set("role", role)
-	rec.Set("group", groupID)
-	rec.Set("active", parseCSVBool(csvCol(headers, row, "active"), true))
-	// Only when the file has the column: a staff list without it must not put
-	// every replaced card's old code back in use.
-	if _, ok := headers["badge"]; ok {
-		rec.Set("badge", csvCol(headers, row, "badge"))
-	}
+	setColumns(rec, headers, map[string]any{
+		"code":   code,
+		"name":   name,
+		"email":  csvCol(headers, row, "email"),
+		"phone":  csvCol(headers, row, "phone"),
+		"role":   role,
+		"group":  groupID,
+		"active": parseCSVBool(csvCol(headers, row, "active"), true),
+		"badge":  csvCol(headers, row, "badge"),
+	})
 
 	if err := app.Save(rec); err != nil {
 		if isUpdate {
@@ -493,12 +518,14 @@ func upsertGroupRow(app core.App, coll *core.Collection, existing map[string]*co
 	} else {
 		rec = core.NewRecord(coll)
 	}
-	rec.Set("code", code)
-	rec.Set("name", name)
-	rec.Set("contact_email", csvCol(headers, row, "contact_email"))
-	rec.Set("contact_phone", csvCol(headers, row, "contact_phone"))
-	rec.Set("notes", csvCol(headers, row, "notes"))
-	rec.Set("active", parseCSVBool(csvCol(headers, row, "active"), true))
+	setColumns(rec, headers, map[string]any{
+		"code":          code,
+		"name":          name,
+		"contact_email": csvCol(headers, row, "contact_email"),
+		"contact_phone": csvCol(headers, row, "contact_phone"),
+		"notes":         csvCol(headers, row, "notes"),
+		"active":        parseCSVBool(csvCol(headers, row, "active"), true),
+	})
 
 	if err := app.Save(rec); err != nil {
 		if isUpdate {

@@ -9,6 +9,22 @@ History before this file is in `git log`.
 
 ## [Unreleased]
 
+### Changed
+
+- **A CSV import leaves a field alone when the file has no column for it.** It
+  used to reset the field: a workers file with only codes, names and emails made
+  every inactive worker in it active again, turned foremen into workers and took
+  people out of their groups. Items and groups had the same problem, and an
+  items file without `tracking_mode` made serialized items quantity-tracked. An
+  empty cell in a column the file does have still clears or resets the field.
+
+### Fixed
+
+- **The CSV imports read files saved from Excel.** "CSV UTF-8" was refused with
+  "CSV must have a 'code' column", and accented names in a plain "CSV" were
+  damaged. Both now work, for items, workers and groups, and in the
+  controller's `seed-catalog`.
+
 ## [0.6.0] - 2026-12-24
 
 ### Added
