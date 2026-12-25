@@ -348,7 +348,31 @@ func (w *Watcher) upsertUser(p UserPayload) error {
 	}
 	rec.Set("group", groupID)
 	rec.Set("active", p.Active)
+	rec.Set("badge", p.Badge)
+	if err := w.releaseBadge(p.Badge, p.Code); err != nil {
+		return err
+	}
 	return w.app.Save(rec)
+}
+
+// releaseBadge takes a badge off any other worker who holds it here. The
+// controller has already moved it, but a kiosk that was offline can see the
+// new holder's entry before the old one's, and the unique index would then
+// drop the new holder's update until the next resync.
+func (w *Watcher) releaseBadge(badge, code string) error {
+	if badge == "" {
+		return nil
+	}
+	holder, err := w.app.FindFirstRecordByFilter("users",
+		"badge = {:b} && code != {:c}", dbx.Params{"b": badge, "c": code})
+	if isNotFound(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	holder.Set("badge", "")
+	return w.app.Save(holder)
 }
 
 func (w *Watcher) upsertGroup(p GroupPayload) error {

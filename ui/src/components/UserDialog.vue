@@ -25,6 +25,7 @@ const emit = defineEmits<{
 
 const form = reactive<Partial<WorkerRecord>>({
   code: '',
+  badge: '',
   name: '',
   email: '',
   phone: '',
@@ -41,6 +42,7 @@ watch(
     if (!open) return
     Object.assign(form, {
       code: '',
+      badge: '',
       name: '',
       email: '',
       phone: '',
@@ -79,7 +81,7 @@ function onSubmitAndAdd() {
     <form class="flex flex-col gap-4" @submit.prevent="onSubmit">
       <div class="grid grid-cols-2 gap-3">
         <label class="flex flex-col gap-1">
-          <span class="text-sm text-slate-400">Badge code</span>
+          <span class="text-sm text-slate-400">Worker code</span>
           <input
             v-model="form.code"
             type="text"
@@ -100,6 +102,20 @@ function onSubmitAndAdd() {
           />
         </label>
       </div>
+
+      <label class="flex flex-col gap-1">
+        <span class="text-sm text-slate-400">Badge <span class="text-slate-500">(optional)</span></span>
+        <input
+          v-model.trim="form.badge"
+          type="text"
+          :disabled="managed"
+          class="rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-slate-100 disabled:opacity-60 disabled:cursor-not-allowed"
+          @keydown.enter.prevent
+        />
+        <span class="text-xs text-slate-500">
+          What their card scans as. Leave blank if the card carries the worker code. Once set, scanning the worker code stops working, so a lost card can't be used.
+        </span>
+      </label>
 
       <div class="grid grid-cols-2 gap-3">
         <label class="flex flex-col gap-1">

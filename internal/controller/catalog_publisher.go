@@ -275,6 +275,7 @@ func (p *CatalogPublisher) publishUser(rec *core.Record) {
 		Role:      rec.GetString("role"),
 		GroupCode: groupCode,
 		Active:    rec.GetBool("active"),
+		Badge:     rec.GetString("badge"),
 	}
 	data, err := catalog.MarshalUser(payload)
 	if err != nil {

@@ -444,6 +444,13 @@ live on `item_instances` (`rfid_epc`), never on the SKU. Adding a new scan
 type means adding to the dispatch chain in `Resolver.Resolve`, not sprinkling
 lookups through handlers.
 
+**A worker's badge is not their identity.** `users.code` is: the ledger, events
+and KV keys carry it, so it never follows a card. `users.badge` (optional,
+unique when set) is what the current card scans as. `handlers.scanUserByBadge`
+is the only place that reads it: badge first, then `code`, and `code` only
+while `badge` is blank, or a lost card printed with the code would keep
+working. Everything after the scan uses `code`.
+
 **Schema is code, not SQL.** `migrations/1779000000_init.go` defines the
 original v1 schema (modifies the default `users`; creates `admins`, `items`,
 `transactions`, `transaction_lines`, `open_checkouts`) including rules,

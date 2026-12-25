@@ -148,6 +148,7 @@ func TestUserPayload_RoundTrip(t *testing.T) {
 		Role:      "worker",
 		GroupCode: "electrical",
 		Active:    true,
+		Badge:     "0007654321",
 	}
 	data, err := MarshalUser(in)
 	if err != nil {

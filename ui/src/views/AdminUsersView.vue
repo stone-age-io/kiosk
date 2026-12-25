@@ -48,7 +48,7 @@ function buildFilter(): string {
   const q = search.value.trim()
   if (q) {
     const safe = pbEscape(q)
-    clauses.push(`(code ~ "${safe}" || name ~ "${safe}" || email ~ "${safe}" || group.code ~ "${safe}")`)
+    clauses.push(`(code ~ "${safe}" || badge ~ "${safe}" || name ~ "${safe}" || email ~ "${safe}" || group.code ~ "${safe}")`)
   }
   if (!showInactive.value) {
     clauses.push('active = true')
@@ -280,7 +280,7 @@ async function onCreateGroupFromUser(data: Partial<GroupRecord>) {
         ref="searchInput"
         v-model="search"
         type="search"
-        placeholder="Search code, name, email, group… (press / to focus)"
+        placeholder="Search code, badge, name, email, group… (press / to focus)"
         class="flex-1 rounded-lg bg-slate-900 border border-slate-800 px-3 py-2 text-slate-100"
       />
       <label class="flex items-center gap-2 text-sm text-slate-300 whitespace-nowrap">

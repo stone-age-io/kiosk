@@ -114,7 +114,8 @@ type Result struct {
 // RFID lookups are instance-only — EPCs are per-tag and live on
 // item_instances, never on the SKU itself.
 type Lookups struct {
-	UserByCode         func(code string) (*User, error)
+	// UserByBadge resolves a scanned badge, which need not be the user code.
+	UserByBadge        func(value string) (*User, error)
 	ItemByCode         func(code string) (*Item, error)
 	ItemInstanceByCode func(code string) (*InstanceMatch, error)
 	ItemInstanceByRFID func(epc string) (*InstanceMatch, error)
@@ -145,7 +146,7 @@ func (r *Resolver) Resolve(raw string) Result {
 
 	if r.UserPrefix != "" && strings.HasPrefix(value, r.UserPrefix) {
 		code := strings.TrimPrefix(value, r.UserPrefix)
-		if u, _ := r.Lookups.UserByCode(code); u != nil {
+		if u, _ := r.Lookups.UserByBadge(code); u != nil {
 			return Result{Type: ResultUser, Record: u}
 		}
 		return Result{Type: ResultUnknown, Value: value}
@@ -174,7 +175,7 @@ func (r *Resolver) Resolve(raw string) Result {
 	if m, _ := tryInstanceByRFID(r.Lookups, value); m != nil {
 		return Result{Type: ResultItemInstance, Record: m}
 	}
-	if u, _ := r.Lookups.UserByCode(value); u != nil {
+	if u, _ := r.Lookups.UserByBadge(value); u != nil {
 		return Result{Type: ResultUser, Record: u}
 	}
 	return Result{Type: ResultUnknown, Value: value}

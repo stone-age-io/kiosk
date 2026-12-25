@@ -14,8 +14,8 @@ type fakeLookups struct {
 	calls           []string // ordered list of lookup calls, for verifying dispatch
 }
 
-func (f *fakeLookups) UserByCode(c string) (*User, error) {
-	f.calls = append(f.calls, "UserByCode:"+c)
+func (f *fakeLookups) UserByBadge(c string) (*User, error) {
+	f.calls = append(f.calls, "UserByBadge:"+c)
 	return f.usersByCode[c], nil
 }
 func (f *fakeLookups) ItemByCode(c string) (*Item, error) {
@@ -86,7 +86,7 @@ func TestResolve(t *testing.T) {
 			value:      "U:EMP-1",
 			wantType:   ResultUser,
 			wantRecord: &User{ID: "u1", Code: "EMP-1", Name: "Alice", Role: "worker"},
-			wantCalls:  []string{"UserByCode:EMP-1"},
+			wantCalls:  []string{"UserByBadge:EMP-1"},
 		},
 		{
 			name:       "user prefix with miss is unknown, does not fall through",
@@ -94,7 +94,7 @@ func TestResolve(t *testing.T) {
 			value:      "U:NOPE",
 			wantType:   ResultUnknown,
 			wantValue:  "U:NOPE",
-			wantCalls:  []string{"UserByCode:NOPE"},
+			wantCalls:  []string{"UserByBadge:NOPE"},
 		},
 		{
 			name:       "item prefix routes to item lookups only",
@@ -130,7 +130,7 @@ func TestResolve(t *testing.T) {
 			wantCalls: []string{
 				"ItemInstanceByCode:EMP-1", "ItemByCode:EMP-1",
 				"ItemInstanceByRFID:EMP-1",
-				"UserByCode:EMP-1",
+				"UserByBadge:EMP-1",
 			},
 		},
 		{
@@ -141,7 +141,7 @@ func TestResolve(t *testing.T) {
 			wantCalls: []string{
 				"ItemInstanceByCode:DOES-NOT-EXIST", "ItemByCode:DOES-NOT-EXIST",
 				"ItemInstanceByRFID:DOES-NOT-EXIST",
-				"UserByCode:DOES-NOT-EXIST",
+				"UserByBadge:DOES-NOT-EXIST",
 			},
 		},
 		{
@@ -153,7 +153,7 @@ func TestResolve(t *testing.T) {
 			wantCalls: []string{
 				"ItemInstanceByCode:EMP-1", "ItemByCode:EMP-1",
 				"ItemInstanceByRFID:EMP-1",
-				"UserByCode:EMP-1",
+				"UserByBadge:EMP-1",
 			},
 		},
 		{
@@ -188,7 +188,7 @@ func TestResolve(t *testing.T) {
 				UserPrefix: tt.userPrefix,
 				ItemPrefix: tt.itemPrefix,
 				Lookups: Lookups{
-					UserByCode:         fake.UserByCode,
+					UserByBadge:        fake.UserByBadge,
 					ItemByCode:         fake.ItemByCode,
 					ItemInstanceByCode: fake.ItemInstanceByCode,
 					ItemInstanceByRFID: fake.ItemInstanceByRFID,

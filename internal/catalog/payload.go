@@ -69,6 +69,8 @@ type UserPayload struct {
 	Role      string `json:"role"`                 // "worker" | "foreman"
 	GroupCode string `json:"group_code,omitempty"` // resolves to groups.id locally
 	Active    bool   `json:"active"`
+	// Badge is the card the worker carries now, blank when that is Code.
+	Badge string `json:"badge,omitempty"`
 }
 
 // GroupPayload is the cross-fleet view of a groups record. Code is the

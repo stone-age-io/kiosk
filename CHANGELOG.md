@@ -9,6 +9,16 @@ History before this file is in `git log`.
 
 ## [Unreleased]
 
+### Added
+
+- **A worker's badge can differ from their code.** Workers have an optional
+  `badge`: what their current card scans as. To replace a lost card, put the
+  new value there. The worker keeps their code and history, and the old card
+  stops working. Workers without a badge scan their code, as before. It is on
+  the worker form, in the CSV import and its template, and in the
+  controller's catalog. Upgrade every kiosk node with the controller: an older
+  node ignores `badge` and still accepts the code.
+
 ## [0.5.0] - 2026-12-24
 
 **Breaking:** the kiosk no longer tracks where a thing was last seen. It is a

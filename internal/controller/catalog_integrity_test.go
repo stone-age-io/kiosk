@@ -107,6 +107,14 @@ func TestExpectedUserKeys_BuildsByCode(t *testing.T) {
 
 	seedUser(t, app, "EMP-1", "Alice")
 	seedUser(t, app, "EMP-2", "Bob")
+	alice, err := app.FindFirstRecordByFilter("users", "code = 'EMP-1'")
+	if err != nil {
+		t.Fatalf("find Alice: %v", err)
+	}
+	alice.Set("badge", "CARD-1")
+	if err := app.Save(alice); err != nil {
+		t.Fatalf("set badge: %v", err)
+	}
 
 	keys, err := expectedUserKeys(app)
 	if err != nil {
@@ -123,7 +131,7 @@ func TestExpectedUserKeys_BuildsByCode(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unmarshal: %v", err)
 	}
-	if payload.Code != "EMP-1" || payload.Name != "Alice" {
+	if payload.Code != "EMP-1" || payload.Name != "Alice" || payload.Badge != "CARD-1" {
 		t.Errorf("payload: got %+v", payload)
 	}
 }

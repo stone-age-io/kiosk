@@ -134,6 +134,7 @@ func expectedUserKeys(app core.App) (map[string][]byte, error) {
 			Role:      u.GetString("role"),
 			GroupCode: groupCodeByID[u.GetString("group")],
 			Active:    u.GetBool("active"),
+			Badge:     u.GetString("badge"),
 		}
 		data, err := catalog.MarshalUser(payload)
 		if err != nil {

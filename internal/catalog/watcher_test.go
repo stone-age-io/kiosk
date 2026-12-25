@@ -352,3 +352,41 @@ func TestWatcher_SoftDeleteUser_SetsActiveFalse(t *testing.T) {
 		t.Errorf("expected active=false after soft delete")
 	}
 }
+
+func TestWatcher_UpsertUser_Badge(t *testing.T) {
+	app := setupApp(t)
+	w := newTestWatcher(app)
+	put := func(code, badge string) {
+		t.Helper()
+		if err := w.upsertUser(UserPayload{
+			Code: code, Name: code, Email: code + "@example.com",
+			Role: "worker", Active: true, Badge: badge,
+		}); err != nil {
+			t.Fatalf("upsert %s with badge %q: %v", code, badge, err)
+		}
+	}
+	want := func(code, badge string) {
+		t.Helper()
+		rec, err := app.FindFirstRecordByFilter("users", "code = {:c}", dbx.Params{"c": code})
+		if err != nil {
+			t.Fatalf("find %s: %v", code, err)
+		}
+		if got := rec.GetString("badge"); got != badge {
+			t.Errorf("%s badge: want %q, got %q", code, badge, got)
+		}
+	}
+
+	put("EMP-1", "CARD-1")
+	want("EMP-1", "CARD-1")
+
+	// CARD-1 moved to EMP-2, and this kiosk hears of EMP-2 first.
+	put("EMP-2", "CARD-1")
+	want("EMP-2", "CARD-1")
+	want("EMP-1", "")
+	put("EMP-1", "CARD-9")
+	want("EMP-1", "CARD-9")
+
+	// The controller cleared it.
+	put("EMP-1", "")
+	want("EMP-1", "")
+}

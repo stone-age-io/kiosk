@@ -368,6 +368,8 @@ export interface WorkerRecord {
   code: string
   name: string
   role: 'worker' | 'foreman'
+  // The card they carry now. Blank means their badge is `code`.
+  badge?: string
   // FK id pointing at a groups record. Empty string for ungrouped workers.
   group?: string
   active: boolean

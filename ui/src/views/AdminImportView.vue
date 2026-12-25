@@ -57,7 +57,7 @@ const KIND_META: Record<Kind, { label: string; columns: string; required: string
   },
   users: {
     label: 'Workers',
-    columns: 'code, name, email, role, group, active',
+    columns: 'code, name, email, phone, role, group, active, badge',
     required: 'code, name; role defaults to worker, group auto-creates if missing',
   },
   groups: {

@@ -47,7 +47,7 @@ interface FieldRef {
 const receiptFields: FieldRef[] = [
   { name: '.Kiosk.Code', desc: 'Kiosk identifier (e.g. "BAY-01")' },
   { name: '.Kiosk.LocationCode', desc: 'Kiosk location (e.g. "WAREHOUSE-A")' },
-  { name: '.User.Code', desc: 'Worker badge code' },
+  { name: '.User.Code', desc: 'Worker code' },
   { name: '.User.Name', desc: 'Worker display name' },
   { name: '.User.Email', desc: 'Worker email (also the recipient address)' },
   { name: '.Transaction.ID', desc: 'Transaction id' },

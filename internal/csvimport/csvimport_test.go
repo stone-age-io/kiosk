@@ -479,3 +479,36 @@ func TestTemplates_RoundTripThroughRun(t *testing.T) {
 		}
 	}
 }
+
+// A file without a badge column must leave badges alone: clearing them would
+// make every replaced card's old code scan again.
+func TestRun_Users_BadgeColumn(t *testing.T) {
+	app := setupApp(t)
+	run := func(lines ...string) {
+		t.Helper()
+		result, err := Run(app, KindUsers, strings.NewReader(strings.Join(lines, "\n")), false)
+		if err != nil {
+			t.Fatalf("Run: %v", err)
+		}
+		if result.RowsErrored != 0 {
+			t.Fatalf("row errors: %+v", result.Rows)
+		}
+	}
+	want := func(badge string) {
+		t.Helper()
+		rec, err := app.FindFirstRecordByFilter("users", "code = {:c}", dbx.Params{"c": "W001"})
+		if err != nil {
+			t.Fatalf("user lookup: %v", err)
+		}
+		if got := rec.GetString("badge"); got != badge {
+			t.Errorf("badge: want %q, got %q", badge, got)
+		}
+	}
+
+	run("code,name,email,badge", "W001,Alex,alex@example.com, 0007654321 ")
+	want("0007654321")
+	run("code,name,email", "W001,Alex Worker,alex@example.com")
+	want("0007654321")
+	run("code,name,email,badge", "W001,Alex Worker,alex@example.com,")
+	want("")
+}

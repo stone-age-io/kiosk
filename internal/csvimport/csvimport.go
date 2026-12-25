@@ -416,6 +416,11 @@ func upsertUserRow(app core.App, coll *core.Collection, existing map[string]*cor
 	rec.Set("role", role)
 	rec.Set("group", groupID)
 	rec.Set("active", parseCSVBool(csvCol(headers, row, "active"), true))
+	// Only when the file has the column: a staff list without it must not put
+	// every replaced card's old code back in use.
+	if _, ok := headers["badge"]; ok {
+		rec.Set("badge", csvCol(headers, row, "badge"))
+	}
 
 	if err := app.Save(rec); err != nil {
 		if isUpdate {
