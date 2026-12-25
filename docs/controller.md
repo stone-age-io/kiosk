@@ -534,6 +534,8 @@ The SPA polls that route every 10 s and shows one of three badges:
 | **stale** | 90 s to 5 min ago |
 | **offline** | More than 5 min ago |
 
+![The Kiosks list on the controller, with the online badge of each kiosk node](images/kiosks.png)
+
 For about 90 s after a controller restart, the SPA shows "unknown". This
 stops it from painting the fleet red while the beats arrive.
 
@@ -673,6 +675,8 @@ The controller's `instance_lifecycle_audit` projection can tell where a change
 started only from the `source` field (`local` or `controller`). The
 idempotency key is the unique-when-non-empty `command_id` index on
 `instance_audit`. The Instances tab on the detail page drives all four.
+
+![The serialized units of one kiosk node on the controller, with the lifecycle actions](images/instances.png)
 
 ### Maintenance
 
