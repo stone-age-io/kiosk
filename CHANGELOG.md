@@ -9,6 +9,8 @@ History before this file is in `git log`.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-27
+
 ### Added
 
 - **The controller makes its stream and buckets on Synadia Cloud**, and
@@ -338,7 +340,8 @@ and anything else on `kiosk.>` (rule-router rules, NATS permissions) together.
   from the kit; `internal/authfix` is gone. Kiosk's branding and SPA routes
   differ from the other applications' and stay its own.
 
-[Unreleased]: https://github.com/stone-age-io/kiosk/compare/v0.6.1...HEAD
+[Unreleased]: https://github.com/stone-age-io/kiosk/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/stone-age-io/kiosk/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/stone-age-io/kiosk/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/stone-age-io/kiosk/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/stone-age-io/kiosk/compare/v0.4.1...v0.5.0
