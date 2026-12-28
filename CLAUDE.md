@@ -18,7 +18,7 @@ durable consumer that aggregates per-kiosk transaction events into its own
 ledger, and PB record hooks that publish catalog changes to managed kiosks
 via JetStream KV. Item delivery is **membership-driven**: a join collection
 `kiosk_items` says which SKUs each kiosk stocks, and item KV keys are
-namespaced `<kiosk_code>.<item_code>` so each kiosk subscribes only to its
+namespaced `items.<kiosk_code>.<item_code>` so each kiosk subscribes only to its
 own slice. Users remain org-wide. Beyond the JetStream channels, the
 controller also drives admin commands at remote kiosks over core NATS
 request/reply (the `inventory.*` family, `instance.*`, and more), and

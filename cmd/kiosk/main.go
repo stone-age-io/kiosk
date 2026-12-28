@@ -304,7 +304,7 @@ func main() {
 	}
 
 	// Daily retention pass on the notifications send log + dedupe table.
-	// Runs at 03:15 local time — well outside the kiosk's busy windows. PB's
+	// Runs at 03:15 UTC (PocketBase's cron zone) — well outside the kiosk's busy windows. PB's
 	// Cron is a process-local scheduler; if the kiosk is down at fire time,
 	// the next live tick handles the backlog on its next eligible slot.
 	app.Cron().Add("notifications_retention", "15 3 * * *", func() {

@@ -224,7 +224,7 @@ func main() {
 	}
 
 	// Daily retention pass on the notifications send log + dedupe table, mirroring
-	// cmd/kiosk. 03:15 local time, well outside punch windows.
+	// cmd/kiosk. 03:15 UTC, PocketBase's cron zone.
 	app.Cron().Add("notifications_retention", "15 3 * * *", func() {
 		cutoff := time.Now().UTC().AddDate(0, 0, -sendLogRetentionDays).Format("2006-01-02 15:04:05.000Z")
 		if deleted, err := notifier.PruneSendLog(cutoff); err != nil {
