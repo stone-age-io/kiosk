@@ -9,6 +9,13 @@ History before this file is in `git log`.
 
 ## [Unreleased]
 
+### Added
+
+- **The controller makes its stream and buckets on Synadia Cloud**, and
+  on any account that refuses a stream without a maximum size. There, a new one
+  gets 256 MiB (stream) or 64 MiB (bucket), and one that exists keeps the size it
+  has. Everywhere else nothing changes.
+
 ## [0.6.1] - 2026-12-25
 
 ### Changed

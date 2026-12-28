@@ -14,6 +14,7 @@ import (
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"github.com/nats-io/nats.go/jetstream"
+	"github.com/stone-age-io/kit/natsx"
 
 	"github.com/stone-age-io/kiosk/internal/events"
 	"github.com/stone-age-io/kiosk/internal/kvx"
@@ -233,6 +234,10 @@ func (a *Aggregator) ensureStream(ctx context.Context) (jetstream.Stream, error)
 	return EnsureStream(ctx, a.js, a.streamName)
 }
 
+// streamMaxBytes is for an account that refuses a stream without a size, as
+// Synadia Cloud does (natsx.Sized). Elsewhere there is no limit.
+const streamMaxBytes = 256 << 20
+
 // EnsureStream provisions the kiosk event stream, idempotently. Exported
 // because the aggregator is not the only thing that needs it to exist.
 //
@@ -270,7 +275,10 @@ func EnsureStream(ctx context.Context, js jetstream.JetStream, streamName string
 	// stream that holds messages under the old pattern, and the consumers'
 	// filters are updated the same way below. That is how the ADR 0008 move
 	// from "<prefix>.*.event.>" to "<prefix>.*.evt.>" reaches a deployment.
-	return js.CreateOrUpdateStream(ctx, cfg)
+	return natsx.Sized(ctx, js, streamName, streamMaxBytes, func(maxBytes int64) (jetstream.Stream, error) {
+		cfg.MaxBytes = maxBytes
+		return js.CreateOrUpdateStream(ctx, cfg)
+	})
 }
 
 func (a *Aggregator) ensureConsumer(ctx context.Context, stream jetstream.Stream) (jetstream.Consumer, error) {

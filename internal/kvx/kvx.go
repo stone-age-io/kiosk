@@ -27,6 +27,7 @@ import (
 	"sync"
 
 	"github.com/nats-io/nats.go/jetstream"
+	"github.com/stone-age-io/kit/natsx"
 )
 
 // The buckets. Both are created by the controller with History 1.
@@ -64,12 +65,23 @@ func Family(kv jetstream.KeyValue, family string) Store {
 	return &store{kv: kv, prefix: family + "."}
 }
 
+// maxBytes is for an account that refuses a bucket without a size, as Synadia
+// Cloud does (natsx.Sized). Elsewhere there is no limit.
+const maxBytes = 64 << 20
+
+func ensure(ctx context.Context, js jetstream.JetStream, cfg jetstream.KeyValueConfig) (jetstream.KeyValue, error) {
+	return natsx.Sized(ctx, js, "KV_"+cfg.Bucket, maxBytes, func(size int64) (jetstream.KeyValue, error) {
+		cfg.MaxBytes = size
+		return js.CreateOrUpdateKeyValue(ctx, cfg)
+	})
+}
+
 // EnsureCatalog creates or updates the catalog bucket. Controller only.
 func EnsureCatalog(ctx context.Context, js jetstream.JetStream, bucket string) (jetstream.KeyValue, error) {
 	if bucket == "" {
 		bucket = CatalogBucket
 	}
-	kv, err := js.CreateOrUpdateKeyValue(ctx, jetstream.KeyValueConfig{
+	kv, err := ensure(ctx, js, jetstream.KeyValueConfig{
 		Bucket:      bucket,
 		Description: "Kiosk catalog, written by the controller and watched by managed nodes: items.<kiosk_code>.<item_code>, users.<user_code>, groups.<group_code>.",
 		History:     1,
@@ -82,7 +94,7 @@ func EnsureCatalog(ctx context.Context, js jetstream.JetStream, bucket string) (
 
 // EnsureState creates or updates the state bucket. Controller only.
 func EnsureState(ctx context.Context, js jetstream.JetStream) (jetstream.KeyValue, error) {
-	kv, err := js.CreateOrUpdateKeyValue(ctx, jetstream.KeyValueConfig{
+	kv, err := ensure(ctx, js, jetstream.KeyValueConfig{
 		Bucket:      StateBucket,
 		Description: "Kiosk fleet state, projected by the controller and watched by managed nodes: punch.<user_code>, open.<user_code>.",
 		History:     1,
