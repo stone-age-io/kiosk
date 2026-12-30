@@ -42,7 +42,7 @@ press Enter.
 If the kiosk says "Unknown code" for a worker's card, open **Admin → Workers**.
 The worker has no badge, or the badge is a different value. A worker's code does
 not scan. See
-[Give a Worker a Card](operations.md#11-give-a-worker-a-card-or-replace-one).
+[Add a Worker, and Give Them a Card](operations.md#11-add-a-worker-and-give-them-a-card).
 
 ---
 
