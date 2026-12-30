@@ -340,7 +340,7 @@ async function onCreateGroupFromUser(data: Partial<GroupRecord>) {
         <div class="font-mono text-xs text-slate-400 whitespace-nowrap">{{ row.code }}</div>
       </template>
       <template #cell-email="{ row }">
-        <span class="text-slate-400">{{ row.email }}</span>
+        <span class="text-slate-400">{{ row.email || '—' }}</span>
       </template>
       <template #cell-role="{ row }">
         <span class="text-slate-400">{{ row.role }}</span>

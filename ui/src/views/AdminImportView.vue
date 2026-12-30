@@ -59,7 +59,7 @@ const KIND_META: Record<Kind, { label: string; columns: string; required: string
   users: {
     label: 'Workers',
     columns: 'code, external_id, name, email, phone, role, group, active, badge',
-    required: 'name, and email for a new worker; a blank code is generated for a new worker, role defaults to worker, group auto-creates if missing',
+    required: 'name, and one of code, external_id and email; a blank code is generated for a new worker, role defaults to worker, group auto-creates if missing',
     matches: 'the first of code, external_id and email that is filled in',
   },
   groups: {

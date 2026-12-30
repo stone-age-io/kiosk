@@ -133,14 +133,14 @@ function onSubmitAndAdd() {
 
       <div class="grid grid-cols-2 gap-3">
         <label class="flex flex-col gap-1">
-          <span class="text-sm text-slate-400">Email</span>
+          <span class="text-sm text-slate-400">Email <span class="text-slate-500">(optional)</span></span>
           <input
             v-model="form.email"
             type="email"
-            required
             :disabled="managed"
             class="rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-slate-100 disabled:opacity-60 disabled:cursor-not-allowed"
           />
+          <span class="text-xs text-slate-500">For receipts and their own timesheet.</span>
         </label>
         <label class="flex flex-col gap-1">
           <span class="text-sm text-slate-400">Phone <span class="text-slate-500">(optional)</span></span>

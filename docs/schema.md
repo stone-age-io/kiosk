@@ -86,7 +86,7 @@ Workers sign in only on the timeclock terminal
 
 | Field | Type | Meaning |
 | :--- | :--- | :--- |
-| `email` | email, required, unique | The worker's real email. PocketBase adds the unique index. |
+| `email` | email, optional, unique when set | The worker's real email. PocketBase adds the unique index. Without one they get no receipt or timesheet by email, and can't sign in at the timeclock with a password or SSO. |
 | `name` | text | Display name. |
 | `code` | text, required, unique in any case | The worker's permanent code. A blank one is generated as `XXX-XXX`. A typed one can hold letters, digits, `-` and `_`. It never changes, because the ledger, events and KV keys use it. It never scans as their badge. |
 | `external_id` | text, optional, unique when set | Another system's number for them, such as their employee number. It can change. The timeclock CSV carries it for payroll. |
@@ -628,8 +628,9 @@ FOREMAN-1,4043,Sam,sam@example.com,+1-555-0102,foreman,electrical,true,000765432
   (`MATCH_CONFLICT`).
 - **An import never changes a code.** A new worker with a blank `code` gets a
   generated one.
-- **A new worker needs an `email`** (`MISSING_EMAIL`). A blank one leaves an
-  existing worker's email as it is.
+- **A new worker needs one of `code`, `external_id` and `email`** (`MISSING_ID`), or
+  the next import could not find them and would add them again. `email` is
+  optional. A blank one leaves an existing worker's email as it is.
 - **`GET /api/kiosk/users.csv` exports the active workers** as
   `code,external_id,name,email`. Import that file into the next application,
   such as access control, so that each person keeps one code in both. Do this

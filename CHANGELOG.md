@@ -9,6 +9,18 @@ History before this file is in `git log`.
 
 ## [Unreleased]
 
+Upgrade the kiosk nodes and the controller together. A node still on 0.8.0 refuses a
+worker without an email when the controller sends one.
+
+### Changed
+
+- **A worker's email is optional**, in the form and in the CSV import. Contractors and
+  shared cards often have none, and access-control exports them without one. A worker
+  without an email gets no receipt or timesheet by email, and can't sign in at the
+  timeclock with a password or SSO. Their badge works as before.
+- **A new worker in a CSV needs a `code`, an `external_id` or an `email`**
+  (`MISSING_ID`, in place of `MISSING_EMAIL`), so that the next import finds them.
+
 ## [0.8.0] - 2026-12-29
 
 **Breaking:** a worker's code no longer scans as their badge. Workers with no

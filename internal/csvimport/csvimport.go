@@ -451,8 +451,8 @@ func upsertUserRow(app core.App, coll *core.Collection,
 	case isUpdate:
 		code = prev.GetString("code") // an import never changes a code
 		if email == "" {
-			// A worker must have an email, so a blank cell can't mean "clear it".
-			// Another application's export has blanks here.
+			// Another application's export can have blanks here, for a person whose
+			// email only this one knows.
 			email = prev.GetString("email")
 		}
 	default:
@@ -460,8 +460,9 @@ func upsertUserRow(app core.App, coll *core.Collection,
 		if code != "" && !codes.Valid(code) {
 			errs = append(errs, Error{Code: "INVALID_CODE", Message: workers.CodeInvalidMessage})
 		}
-		if email == "" {
-			errs = append(errs, Error{Code: "MISSING_EMAIL", Message: "a new worker needs an email"})
+		if code == "" && externalID == "" && email == "" {
+			// Nothing would find this worker again: each import would add them once more.
+			errs = append(errs, Error{Code: "MISSING_ID", Message: "a new worker needs a code, an external_id or an email, so that the next import finds them"})
 		}
 	}
 	// workers.Register refuses it on save too; here a dry run reports it.

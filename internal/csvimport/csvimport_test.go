@@ -648,7 +648,8 @@ func TestRun_Users_FindsTheSamePerson(t *testing.T) {
 		{"a number and another person's email", ",E1,Alex,blair@example.com", "", ActionError, "MATCH_CONFLICT"},
 		{"a new code and a known person's email", "W7,,Alex,alex@example.com", "W7", ActionError, "MATCH_CONFLICT"},
 		{"a new person with a bad code", "W 7,,Casey,casey@example.com", "W 7", ActionError, "INVALID_CODE"},
-		{"a new person with no email", ",E7,Casey,", "", ActionError, "MISSING_EMAIL"},
+		{"a new person with no email", ",E7,Casey,", "", ActionInsert, ""},
+		{"a new person with only a name", ",,Casey,", "", ActionError, "MISSING_ID"},
 	} {
 		// A dry run says what the real run would do.
 		got := run(true, header, tc.row).Rows[0]
@@ -689,8 +690,10 @@ func TestRun_Users_ReadsAnotherApplicationsExport(t *testing.T) {
 	seed := "code,external_id,name,email,badge,active\n" +
 		",E1,Alex,alex@example.com,CARD-1,true\n" +
 		"W2,,Blair,blair@example.com,CARD-2,true\n" +
+		"W4,,Dock spare card,,CARD-4,true\n" +
+		"W5,,Night crew card,,CARD-5,true\n" +
 		"W3,E3,Gone,gone@example.com,CARD-3,false"
-	if r, err := Run(from, KindUsers, strings.NewReader(seed), false); err != nil || r.RowsInserted != 3 {
+	if r, err := Run(from, KindUsers, strings.NewReader(seed), false); err != nil || r.RowsInserted != 5 {
 		t.Fatalf("seed: %v, %+v", err, r)
 	}
 
@@ -702,7 +705,7 @@ func TestRun_Users_ReadsAnotherApplicationsExport(t *testing.T) {
 		t.Errorf("the export has a badge or a deactivated worker:\n%s", text)
 	}
 	exported := file.String()
-	for pass, want := range []struct{ inserted, updated int }{{2, 0}, {0, 2}} {
+	for pass, want := range []struct{ inserted, updated int }{{4, 0}, {0, 4}} {
 		r, err := Run(to, KindUsers, strings.NewReader(exported), false)
 		if err != nil || r.RowsInserted != want.inserted || r.RowsUpdated != want.updated {
 			t.Fatalf("import %d: %v, %+v", pass+1, err, r)
