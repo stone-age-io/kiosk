@@ -9,6 +9,8 @@ History before this file is in `git log`.
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-29
+
 **Breaking:** a worker's code no longer scans as their badge. Workers with no
 badge cannot check anything out until you give them one, so do that first.
 
@@ -391,7 +393,8 @@ and anything else on `kiosk.>` (rule-router rules, NATS permissions) together.
   from the kit; `internal/authfix` is gone. Kiosk's branding and SPA routes
   differ from the other applications' and stay its own.
 
-[Unreleased]: https://github.com/stone-age-io/kiosk/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/stone-age-io/kiosk/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/stone-age-io/kiosk/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/stone-age-io/kiosk/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/stone-age-io/kiosk/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/stone-age-io/kiosk/compare/v0.5.0...v0.6.0
