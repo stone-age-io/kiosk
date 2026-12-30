@@ -601,4 +601,16 @@ func TestRun_Users_BadgeColumn(t *testing.T) {
 	want("0007654321")
 	run("code,name,email,badge", "W001,Alex Worker,alex@example.com,")
 	want("")
+
+	// The worker's own code is refused, and a dry run says so.
+	for _, dryRun := range []bool{true, false} {
+		result, err := Run(app, KindUsers, strings.NewReader("code,name,email,badge\nW001,Alex,alex@example.com,w001"), dryRun)
+		if err != nil {
+			t.Fatalf("Run: %v", err)
+		}
+		if result.RowsErrored != 1 || result.Rows[0].Errors[0].Code != "BADGE_IS_CODE" {
+			t.Errorf("dry run %v: want BADGE_IS_CODE, got %+v", dryRun, result.Rows)
+		}
+	}
+	want("")
 }

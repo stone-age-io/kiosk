@@ -22,6 +22,7 @@ const loading = ref(false)
 const error = ref<string | null>(null)
 const search = ref('')
 const showInactive = ref(false)
+const onlyNoBadge = ref(false)
 const page = ref(1)
 const perPage = ref(50)
 const total = ref(0)
@@ -36,6 +37,7 @@ useUrlQuerySync({
   page: { ref: page, default: 1, parse: (v) => Number(v) || 1 },
   q: { ref: search, default: '' },
   inactive: { ref: showInactive, default: false, parse: (v) => v === 'true' },
+  nobadge: { ref: onlyNoBadge, default: false, parse: (v) => v === 'true' },
 })
 
 // PB filter literal escaping: backslash first, then double-quotes.
@@ -52,6 +54,9 @@ function buildFilter(): string {
   }
   if (!showInactive.value) {
     clauses.push('active = true')
+  }
+  if (onlyNoBadge.value) {
+    clauses.push("badge = ''")
   }
   return clauses.join(' && ')
 }
@@ -96,7 +101,7 @@ watch(search, () => {
     void load()
   }, 250)
 })
-watch(showInactive, () => {
+watch([showInactive, onlyNoBadge], () => {
   page.value = 1
   void load()
 })
@@ -120,12 +125,14 @@ const columns: ColumnDef[] = [
   { key: 'email', label: 'Email' },
   { key: 'role', label: 'Role' },
   { key: 'group', label: 'Group' },
+  { key: 'badge', label: 'Badge' },
   { key: 'active', label: 'Active' },
   { key: '__actions', align: 'right' },
 ]
 
 const emptyText = computed(() => {
   if (search.value.trim() !== '') return 'No workers match your filter.'
+  if (onlyNoBadge.value) return 'Every worker here has a badge.'
   if (!showInactive.value) {
     return 'No active workers. Click "New worker" to add one, or check "Show inactive" to see retired workers.'
   }
@@ -287,6 +294,10 @@ async function onCreateGroupFromUser(data: Partial<GroupRecord>) {
         <input v-model="showInactive" type="checkbox" class="w-4 h-4" />
         Show inactive
       </label>
+      <label class="flex items-center gap-2 text-sm text-slate-300 whitespace-nowrap">
+        <input v-model="onlyNoBadge" type="checkbox" class="w-4 h-4" />
+        No badge
+      </label>
     </div>
 
     <p v-if="error" class="rounded-lg bg-red-900/40 border border-red-700 text-red-200 px-3 py-2 mb-3">
@@ -315,6 +326,10 @@ async function onCreateGroupFromUser(data: Partial<GroupRecord>) {
       </template>
       <template #cell-group="{ row }">
         <span class="text-slate-400">{{ groupLabel(row.group) || '—' }}</span>
+      </template>
+      <template #cell-badge="{ row }">
+        <span v-if="row.badge" class="text-slate-400">Set</span>
+        <span v-else class="text-amber-400">None</span>
       </template>
       <template #cell-active="{ row }">
         <span v-if="row.active" class="text-emerald-400">●</span>

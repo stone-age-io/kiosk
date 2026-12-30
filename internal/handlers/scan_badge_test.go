@@ -53,32 +53,28 @@ func TestScanUserByBadge(t *testing.T) {
 		}
 	}
 
-	assertScan("EMP-1", "EMP-1")  // no badge set: the code scans
+	assertScan("EMP-1", "")       // a code never scans, with no badge set
 	assertScan("CARD-2", "EMP-2") // a badge resolves to its worker's code
-	assertScan("EMP-2", "")       // a set badge retires the code
+	assertScan("EMP-2", "")       // nor with one
 	assertScan("", "")            // blank must not match a badge-less worker
 	assertScan("NOPE", "")
 
-	// Alice loses the card printed with her code and gets a new one.
+	// Alice gets her first card.
 	alice.Set("badge", "CARD-1")
 	if err := app.Save(alice); err != nil {
-		t.Fatalf("replace card: %v", err)
+		t.Fatalf("first card: %v", err)
 	}
 	assertScan("CARD-1", "EMP-1")
 	assertScan("EMP-1", "")
 
-	// Then loses that one too.
+	// Then loses it.
 	alice.Set("badge", "CARD-1B")
 	if err := app.Save(alice); err != nil {
-		t.Fatalf("replace card again: %v", err)
+		t.Fatalf("replace card: %v", err)
 	}
 	assertScan("CARD-1B", "EMP-1")
 	assertScan("CARD-1", "")
 
-	// A badge wins over another worker's code of the same value.
-	seedBadgeWorker(t, app, "EMP-3", "")
-	seedBadgeWorker(t, app, "EMP-4", "EMP-3")
-	assertScan("EMP-3", "EMP-4")
 }
 
 func TestUserBadge_UniqueWhenSet(t *testing.T) {

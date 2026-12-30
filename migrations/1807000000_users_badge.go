@@ -11,8 +11,9 @@ import (
 // is not their `code`. `code` is the worker's identity (ledger, KV keys,
 // events), so it cannot follow a card that is lost and replaced; this can.
 //
-// Blank means "scan the code", which is every existing row, so there is no
-// backfill. Unique when set. handlers.scanUserByBadge holds the matching rule.
+// Blank first meant "scan the code", so there is no backfill. Since 1808000000
+// the code never scans, and a blank badge means the worker can't scan. Unique
+// when set. handlers.scanUserByBadge holds the matching rule.
 //
 // Shared kiosk migration, so the controller and timeclock DBs get it too; the
 // controller sends it to managed kiosks in catalog.UserPayload.

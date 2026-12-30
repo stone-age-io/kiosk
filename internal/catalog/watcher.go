@@ -11,9 +11,9 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"github.com/nats-io/nats.go/jetstream"
 
-	"github.com/stone-age-io/kiosk/internal/kvx"
-
 	"github.com/stone-age-io/kiosk/internal/dberr"
+	"github.com/stone-age-io/kiosk/internal/kvx"
+	"github.com/stone-age-io/kiosk/internal/workers"
 )
 
 // Watcher watches the items, users and groups families of the catalog bucket
@@ -348,8 +348,14 @@ func (w *Watcher) upsertUser(p UserPayload) error {
 	}
 	rec.Set("group", groupID)
 	rec.Set("active", p.Active)
-	rec.Set("badge", p.Badge)
-	if err := w.releaseBadge(p.Badge, p.Code); err != nil {
+	// An older controller can still send a badge that is the worker's code.
+	// Drop it, or the refusal in workers.Register would drop the whole update.
+	badge := p.Badge
+	if workers.BadgeIsCode(badge, p.Code) {
+		badge = ""
+	}
+	rec.Set("badge", badge)
+	if err := w.releaseBadge(badge, p.Code); err != nil {
 		return err
 	}
 	return w.app.Save(rec)

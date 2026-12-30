@@ -295,3 +295,40 @@ func TestRecomputeReconcilesSerializedQty(t *testing.T) {
 		t.Errorf("after re-run: want qty 2, got %d", got)
 	}
 }
+
+// 1808 clears a badge that repeats its worker's own code, and nothing else.
+func TestUsersBadgeNotCode(t *testing.T) {
+	app := newApp(t)
+	if _, err := core.NewMigrationsRunner(app, core.AppMigrations).Up(); err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
+	col, err := app.FindCollectionByNameOrId("users")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for code, badge := range map[string]string{"EMP-1": "emp-1", "EMP-2": "CARD-2", "EMP-3": ""} {
+		rec := core.NewRecord(col)
+		rec.Set("code", code)
+		rec.Set("badge", badge)
+		rec.Set("name", code)
+		rec.Set("email", code+"@example.com")
+		rec.Set("role", "worker")
+		rec.Set("active", true)
+		rec.SetPassword("badge-test-password")
+		if err := app.Save(rec); err != nil {
+			t.Fatalf("seed %s: %v", code, err)
+		}
+	}
+	if err := usersBadgeNotCodeUp(app); err != nil {
+		t.Fatalf("1808: %v", err)
+	}
+	for code, want := range map[string]string{"EMP-1": "", "EMP-2": "CARD-2", "EMP-3": ""} {
+		rec, err := app.FindFirstRecordByFilter("users", "code = {:c}", dbx.Params{"c": code})
+		if err != nil {
+			t.Fatalf("find %s: %v", code, err)
+		}
+		if got := rec.GetString("badge"); got != want {
+			t.Errorf("%s badge: want %q, got %q", code, want, got)
+		}
+	}
+}

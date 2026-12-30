@@ -202,21 +202,17 @@ func (h *Handlers) openCheckoutSummaryForItem(itemID, instanceID string) (int, s
 	return int(total), holderName
 }
 
-// scanUserByBadge finds the worker a scanned badge belongs to: the one whose
-// `badge` it is, else the one whose `code` it is, but only while that worker
-// has no badge set. Without that condition a lost card printed with the code
-// would keep working after its replacement is recorded.
+// scanUserByBadge finds the worker whose `badge` was scanned. It never looks at
+// `code`: every event carries the code, so a card that scans as one could be
+// copied by anybody who reads events (ADR 0013 rule 3).
 //
-// The empty check matters: most workers have a blank badge, so an empty value
-// would match one of them.
+// The empty check matters: a worker with no badge yet has a blank one, so an
+// empty value would match them.
 func (h *Handlers) scanUserByBadge(value string) (*scan.User, error) {
 	if value == "" {
 		return nil, nil
 	}
 	rec, err := h.App.FindFirstRecordByFilter("users", "badge = {:v}", dbx.Params{"v": value})
-	if isNotFound(err) {
-		rec, err = h.App.FindFirstRecordByFilter("users", "code = {:v} && badge = ''", dbx.Params{"v": value})
-	}
 	if isNotFound(err) {
 		return nil, nil
 	}

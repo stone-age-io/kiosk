@@ -85,7 +85,7 @@ func SeedCatalog(app core.App, itemCodes []string, log Logf) (*Result, error) {
 		if !ok {
 			return nil, fmt.Errorf("seed user %s: unknown group %q", u.Code, u.Group)
 		}
-		_, created, err := findOrCreate(app, "users", "code", u.Code, func(r *core.Record) error {
+		rec, created, err := findOrCreate(app, "users", "code", u.Code, func(r *core.Record) error {
 			// Workers don't log in at a kiosk — identity arrives by badge
 			// scan. A random password satisfies PB's auth collection; the
 			// virtual timeclock's workers reach their account through the
@@ -96,6 +96,7 @@ func SeedCatalog(app core.App, itemCodes []string, log Logf) (*Result, error) {
 			}
 			r.SetPassword(pw)
 			r.Set("code", u.Code)
+			r.Set("badge", u.Badge)
 			r.Set("name", u.Name)
 			r.Set("email", u.Email)
 			r.Set("role", u.Role)
@@ -105,6 +106,13 @@ func SeedCatalog(app core.App, itemCodes []string, log Logf) (*Result, error) {
 		})
 		if err != nil {
 			return nil, fmt.Errorf("seed user %s: %w", u.Code, err)
+		}
+		// A demo from before badges were required has these workers with none.
+		if rec.GetString("badge") == "" {
+			rec.Set("badge", u.Badge)
+			if err := app.Save(rec); err != nil {
+				return nil, fmt.Errorf("seed user %s badge: %w", u.Code, err)
+			}
 		}
 		count(out, created)
 		if created {

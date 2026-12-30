@@ -44,12 +44,13 @@ type Group struct {
 	Code, Name, ContactEmail string
 }
 
-// User is one worker. Code is the badge value the checkout flow scans and
-// the `user_code` the demo rules post. Codes, names and emails are shared
+// User is one worker. Code is the `user_code` the demo rules post, and Badge
+// is what the checkout flow scans. Both, with names and emails, are shared
 // verbatim with the access-control demo's Northwind cardholders: Elena
-// badges through the freezer door there and checks out a pallet jack here.
+// badges through the freezer door there and checks out a pallet jack here,
+// with the same card.
 type User struct {
-	Code, Name, Email, Role, Group string
+	Code, Badge, Name, Email, Role, Group string
 }
 
 // Item is one SKU. Quantity-on-hand and reorder threshold are NOT here —
@@ -194,11 +195,11 @@ var Groups = []Group{
 // checkout loop settle (see "The catalogue is sized for the loop to close"
 // in docs/demo-plan.md).
 var Users = []User{
-	{Code: "nw-elena", Name: "Elena Sokolova", Email: "elena@northwind.example", Role: "foreman", Group: "nw-warehouse"},
-	{Code: "nw-marco", Name: "Marco Ferreira", Email: "marco@northwind.example", Role: "worker", Group: "nw-warehouse"},
-	{Code: "nw-dana", Name: "Dana Whitfield", Email: "dana@northwind.example", Role: "foreman", Group: "nw-dock"},
-	{Code: "nw-owen", Name: "Owen Pryce", Email: "owen@northwind.example", Role: "worker", Group: "nw-dock"},
-	{Code: "nw-raj", Name: "Raj Malhotra", Email: "raj@northwind.example", Role: "worker", Group: "nw-maint"},
+	{Code: "nw-elena", Badge: "NW-CARD-0003", Name: "Elena Sokolova", Email: "elena@northwind.example", Role: "foreman", Group: "nw-warehouse"},
+	{Code: "nw-marco", Badge: "NW-CARD-0004", Name: "Marco Ferreira", Email: "marco@northwind.example", Role: "worker", Group: "nw-warehouse"},
+	{Code: "nw-dana", Badge: "NW-CARD-0001", Name: "Dana Whitfield", Email: "dana@northwind.example", Role: "foreman", Group: "nw-dock"},
+	{Code: "nw-owen", Badge: "NW-CARD-0006", Name: "Owen Pryce", Email: "owen@northwind.example", Role: "worker", Group: "nw-dock"},
+	{Code: "nw-raj", Badge: "NW-CARD-0002", Name: "Raj Malhotra", Email: "raj@northwind.example", Role: "worker", Group: "nw-maint"},
 }
 
 // Items. Categories are not a stored rule — they exist so the "bulk add by

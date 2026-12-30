@@ -69,7 +69,7 @@ type UserPayload struct {
 	Role      string `json:"role"`                 // "worker" | "foreman"
 	GroupCode string `json:"group_code,omitempty"` // resolves to groups.id locally
 	Active    bool   `json:"active"`
-	// Badge is the card the worker carries now, blank when that is Code.
+	// Badge is what the worker's card scans as, blank when they have none yet.
 	Badge string `json:"badge,omitempty"`
 }
 

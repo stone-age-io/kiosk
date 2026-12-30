@@ -61,7 +61,7 @@ func WriteUsersTemplate(w io.Writer) error {
 		return err
 	}
 	rows := [][]string{
-		{"WORKER-001", "Alex Worker", "alex@example.com", "+1-555-0101", "worker", "CREW-A", "true", ""},
+		{"WORKER-001", "Alex Worker", "alex@example.com", "+1-555-0101", "worker", "CREW-A", "true", "0007654320"},
 		{"FOREMAN-001", "Sam Foreman", "sam@example.com", "+1-555-0102", "foreman", "CREW-A", "true", "0007654321"},
 	}
 	for _, r := range rows {

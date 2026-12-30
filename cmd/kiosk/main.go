@@ -30,6 +30,7 @@ import (
 	"github.com/stone-age-io/kiosk/internal/scheduler"
 	"github.com/stone-age-io/kiosk/internal/timeclock"
 	"github.com/stone-age-io/kiosk/internal/ui"
+	"github.com/stone-age-io/kiosk/internal/workers"
 
 	// Register schema migrations via init() side effects.
 	_ "github.com/stone-age-io/kiosk/migrations"
@@ -63,6 +64,7 @@ func main() {
 	})
 
 	pbx.EnforceEmailVisibility(app, "users", "admins")
+	workers.Register(app)
 
 	// `demo-seed` — the standalone Northwind demo. Registered here beside
 	// migratecmd because a subcommand must exist on the root command

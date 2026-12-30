@@ -439,17 +439,18 @@ without that property in mind.
 **Scan resolution lives in its own package** (`internal/scan`) with the
 data-access functions injected as `Lookups`. The resolver order encodes
 disambiguation: explicit prefix wins; otherwise instance code → item code →
-instance RFID → user code. RFID is **instance-only** — EPCs are per-tag and
+instance RFID → user badge. RFID is **instance-only** — EPCs are per-tag and
 live on `item_instances` (`rfid_epc`), never on the SKU. Adding a new scan
 type means adding to the dispatch chain in `Resolver.Resolve`, not sprinkling
 lookups through handlers.
 
 **A worker's badge is not their identity.** `users.code` is: the ledger, events
 and KV keys carry it, so it never follows a card. `users.badge` (optional,
-unique when set) is what the current card scans as. `handlers.scanUserByBadge`
-is the only place that reads it: badge first, then `code`, and `code` only
-while `badge` is blank, or a lost card printed with the code would keep
-working. Everything after the scan uses `code`.
+unique when set) is what the current card scans as, and the only thing that
+does: a worker with no badge cannot scan. `handlers.scanUserByBadge` is the only
+place that reads it. The code is in every event, so it must never work as a
+card (ADR 0013 rule 3 in platform-docs). `workers.Register` refuses a badge
+that is the worker's own code. Everything after the scan uses `code`.
 
 **Schema is code, not SQL.** `migrations/1779000000_init.go` defines the
 original v1 schema (modifies the default `users`; creates `admins`, `items`,

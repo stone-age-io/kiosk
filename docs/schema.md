@@ -88,8 +88,8 @@ Workers sign in only on the timeclock terminal
 | :--- | :--- | :--- |
 | `email` | email, required, unique | The worker's real email. PocketBase adds the unique index. |
 | `name` | text | Display name. |
-| `code` | text, required, unique | The worker's permanent code. The ledger, events and KV keys use it, and CSV import matches on it. It also scans as the worker's badge while `badge` is blank. |
-| `badge` | text, optional, unique when set | What the worker's current card scans as. Once it is set, `code` no longer scans, so a lost card printed with the code stops working. |
+| `code` | text, required, unique | The worker's permanent code. The ledger, events and KV keys use it, and CSV import matches on it. It never scans as their badge. |
+| `badge` | text, optional, unique when set | What the worker's current card scans as. A worker with none cannot scan at a kiosk. It can't be the worker's own `code`, in any case. |
 | `role` | select, required | `worker` or `foreman`. |
 | `active` | bool | |
 | `group` | → `groups`, optional | The worker's trade. Deleting the group sets this to null. |
@@ -616,12 +616,14 @@ SCREW-DECK-3IN,Deck Screws 3in,consumable,box of 100,quantity,Fasteners,true,,25
 
 ```text
 code,name,email,phone,role,group,active,badge
-WORKER-1,Alice,alice@example.com,+1-555-0101,worker,electrical,true,
+WORKER-1,Alice,alice@example.com,+1-555-0101,worker,electrical,true,0007654320
 FOREMAN-1,Sam,sam@example.com,+1-555-0102,foreman,electrical,true,0007654321
 ```
 
 - `role` defaults to `worker`.
-- A blank `badge` cell clears that worker's badge, and their `code` scans again.
+- A blank `badge` cell clears that worker's badge, and they cannot scan until
+  they get one. A `badge` that is the row's own `code` is an error
+  (`BADGE_IS_CODE`).
 - `group` is the group's **code**, not its id.
 - On a real run, the importer creates an unknown group code with
   `code=name=value` and `active=true`. Admins add the contact details later in

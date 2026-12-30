@@ -11,6 +11,7 @@ import (
 	"github.com/stone-age-io/kiosk/internal/demoseed"
 	"github.com/stone-age-io/kiosk/internal/instances"
 	"github.com/stone-age-io/kiosk/internal/kioskctx"
+	"github.com/stone-age-io/kiosk/internal/workers"
 
 	// Register kiosk migrations via init() so the runner can apply them.
 	_ "github.com/stone-age-io/kiosk/migrations"
@@ -56,12 +57,17 @@ func TestFixtureIsConsistent(t *testing.T) {
 	}
 
 	userCodes := map[string]bool{}
+	badges := map[string]bool{}
 	foremenByGroup := map[string]int{}
 	for _, u := range demoseed.Users {
 		if userCodes[u.Code] {
 			t.Errorf("duplicate user code %q", u.Code)
 		}
 		userCodes[u.Code] = true
+		if u.Badge == "" || badges[u.Badge] || workers.BadgeIsCode(u.Badge, u.Code) {
+			t.Errorf("user %s needs a badge of their own, got %q", u.Code, u.Badge)
+		}
+		badges[u.Badge] = true
 		if !groupCodes[u.Group] {
 			t.Errorf("user %s is in unknown group %q", u.Code, u.Group)
 		}

@@ -39,6 +39,11 @@ does nothing while one of these elements has focus:
 Click the page body, outside any input. Then type the badge or item code and
 press Enter.
 
+If the kiosk says "Unknown code" for a worker's card, open **Admin → Workers**.
+The worker has no badge, or the badge is a different value. A worker's code does
+not scan. See
+[Give a Worker a Card](operations.md#11-give-a-worker-a-card-or-replace-one).
+
 ---
 
 ## 3. The Bootstrap Admin Credentials Did Not Print

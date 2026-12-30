@@ -49,9 +49,9 @@ every rule fails to load: that is on purpose.
 
 | Node | Port | Login |
 |---|---|---|
-| KC-DC1-CRIB (tool crib, two RFID cabinets) | http://127.0.0.1:8101 | badge `nw-elena`, `nw-marco`, `nw-raj` |
-| KC-DC1-DOCK (dock supplies) | http://127.0.0.1:8102 | badge `nw-dana`, `nw-owen` |
-| SGF-XD2-CRIB (Springfield, one cabinet) | http://127.0.0.1:8103 | badge `nw-marco`, `nw-owen` |
+| KC-DC1-CRIB (tool crib, two RFID cabinets) | http://127.0.0.1:8101 | badge `NW-CARD-0003` (Elena), `NW-CARD-0004` (Marco), `NW-CARD-0002` (Raj) |
+| KC-DC1-DOCK (dock supplies) | http://127.0.0.1:8102 | badge `NW-CARD-0001` (Dana), `NW-CARD-0006` (Owen) |
+| SGF-XD2-CRIB (Springfield, one cabinet) | http://127.0.0.1:8103 | badge `NW-CARD-0004` (Marco), `NW-CARD-0006` (Owen) |
 | Timeclock terminal | http://127.0.0.1:8092 | |
 | Controller | http://127.0.0.1:8091 | `admin@northwind.example` / `northwind-demo` |
 

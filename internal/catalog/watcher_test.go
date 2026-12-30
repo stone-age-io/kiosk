@@ -389,4 +389,8 @@ func TestWatcher_UpsertUser_Badge(t *testing.T) {
 	// The controller cleared it.
 	put("EMP-1", "")
 	want("EMP-1", "")
+
+	// An older controller sends the worker's own code.
+	put("EMP-1", "emp-1")
+	want("EMP-1", "")
 }

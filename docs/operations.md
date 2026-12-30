@@ -425,22 +425,29 @@ PocketBase itself: collections, settings and system tables.
 
 ---
 
-## 11. Replace a Worker's Card
+## 11. Give a Worker a Card, or Replace One
 
 A worker's **code** is permanent: the ledger, the timeclock and the events all
-use it. When a worker loses a card, leave the code alone and set their
-**Badge**.
+use it. Their **Badge** is what their card scans as. A worker with no badge
+cannot check anything out. When a worker loses a card, leave the code alone and
+change the badge.
 
 1. Open **Admin → Workers** and click the worker. In managed mode, do this on
    the controller, which sends the change to every kiosk node.
-2. Type or scan the new card into **Badge**, and save.
+2. Click in **Badge**, scan the new card, and save.
 3. Scan the new card on a kiosk. Then scan the old one, if you have it. It
    gives "Unknown code".
 
-A worker with no badge scans their code. Once a badge is set, only the badge
-scans. If you clear it, the code scans again, and so does a lost card printed
-with that code. To stop a worker from checking anything out, uncheck
-**Active** instead.
+Only the badge scans, never the code. The code is in every event that the kiosk
+node publishes, so anybody who can read those events could copy a card that
+scanned as one. For the same reason, a badge that is the worker's own code is
+refused.
+
+Set the badge from a scan on the same kind of reader that the kiosk has. Another
+system, such as access control, can show the same card as a different value.
+
+To find workers with no badge, check **No badge** above the workers list. To
+stop a worker from checking anything out, uncheck **Active**.
 
 To set many badges at once, import workers from a CSV file with a `badge`
 column ([CSV import format](schema.md#9-csv-import-format)).

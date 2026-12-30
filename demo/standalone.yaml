@@ -7,8 +7,8 @@
 #   KIOSK_CONFIG=demo/standalone.yaml ./kiosk-app demo-seed --confirm
 #   KIOSK_CONFIG=demo/standalone.yaml ./kiosk-app
 #
-# Then open http://127.0.0.1:8101 and scan a badge code — nw-elena,
-# nw-marco, nw-dana, nw-owen or nw-raj — followed by an item code. Admin
+# Then open http://127.0.0.1:8101 and scan a badge — NW-CARD-0003
+# is Elena, NW-CARD-0004 is Marco — followed by an item code. Admin
 # login is at /admin/login: admin@northwind.example / northwind-demo.
 #
 # The estate this node belongs to is defined in internal/demoseed/data.go,

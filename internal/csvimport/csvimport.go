@@ -30,6 +30,7 @@ import (
 	"golang.org/x/text/encoding/charmap"
 
 	"github.com/stone-age-io/kiosk/internal/dberr"
+	"github.com/stone-age-io/kiosk/internal/workers"
 )
 
 // ActionInsert / ActionUpdate / ActionError are the three terminal states
@@ -394,6 +395,10 @@ func upsertUserRow(app core.App, coll *core.Collection, existing map[string]*cor
 	}
 	if role != "worker" && role != "foreman" {
 		errs = append(errs, Error{Code: "INVALID_ROLE", Message: "role must be 'worker' or 'foreman'"})
+	}
+	// workers.Register refuses it on save too; here a dry run reports it.
+	if workers.BadgeIsCode(csvCol(headers, row, "badge"), code) {
+		errs = append(errs, Error{Code: "BADGE_IS_CODE", Message: workers.BadgeIsCodeMessage})
 	}
 	if len(errs) > 0 {
 		return errorRow(code, name, errs...)

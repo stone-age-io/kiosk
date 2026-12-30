@@ -30,6 +30,7 @@ import (
 	"github.com/stone-age-io/kiosk/internal/readiness"
 	"github.com/stone-age-io/kiosk/internal/scheduler"
 	"github.com/stone-age-io/kiosk/internal/ui"
+	"github.com/stone-age-io/kiosk/internal/workers"
 
 	// Kiosk migrations register via init(); we just need them in the
 	// build graph. The controller-only migrations live in a sibling
@@ -76,6 +77,7 @@ func main() {
 	})
 
 	pbx.EnforceEmailVisibility(app, "users", "admins")
+	workers.Register(app)
 
 	controller.RegisterSeedCommand(app, cfg)
 	controller.RegisterDemoSeedCommand(app, cfg)

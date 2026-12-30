@@ -9,6 +9,28 @@ History before this file is in `git log`.
 
 ## [Unreleased]
 
+**Breaking:** a worker's code no longer scans as their badge. Workers with no
+badge cannot check anything out until you give them one, so do that first.
+
+### Changed
+
+- **Only a badge scans.** A worker with no `badge` used to scan their `code`.
+  The code is in every event the kiosk publishes, so anybody who could read the
+  events could copy the card. Before you upgrade, set **Badge** for every worker
+  whose card carries their code: scan the card into the field, or import a
+  `badge` column. A card printed with the code itself needs replacing.
+- **A badge can't be the worker's own code**, in any letter case. The worker
+  form and the CSV import refuse it. The upgrade clears a badge that is one.
+
+### Added
+
+- **The upgrade lists active workers with no badge** in the log, once, as
+  `workers.no_badge`. After that, the Workers page shows who has none, and
+  **No badge** filters to them.
+
+The demo's workers now have badges, the same cards as in the access-control
+demo. Run `demo-seed` again to give them to an existing demo.
+
 ## [0.7.0] - 2026-12-27
 
 ### Added

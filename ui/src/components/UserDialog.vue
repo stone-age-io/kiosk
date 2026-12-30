@@ -113,7 +113,7 @@ function onSubmitAndAdd() {
           @keydown.enter.prevent
         />
         <span class="text-xs text-slate-500">
-          What their card scans as. Leave blank if the card carries the worker code. Once set, scanning the worker code stops working, so a lost card can't be used.
+          What their card scans as. Without one, they can't check anything out. To set it, click here and scan the card. It can't be the worker code.
         </span>
       </label>
 
