@@ -60,8 +60,7 @@ type CreateInput struct {
 // mirroring the existing PB hook's "edits that don't change status don't
 // audit" rule.
 type EditInput struct {
-	InstanceCode string  // identifies which row to edit
-	Code         *string // rename
+	InstanceCode string // identifies which row to edit
 	Serial       *string
 	RFIDEPC      *string
 	Notes        *string
@@ -87,7 +86,6 @@ type ToggleInput struct {
 type InstanceResult struct {
 	InstanceID   string `json:"instance_id"`
 	InstanceCode string `json:"instance_code"`
-	ItemID       string `json:"item_id"`
 	ItemCode     string `json:"item_code"`
 	Status       string `json:"status"`
 	EnclosureID  string `json:"enclosure_id"`
@@ -189,7 +187,6 @@ func PerformCreate(app core.App, in CreateInput) (*MutationOutcome, error) {
 			Result: InstanceResult{
 				InstanceID:   inst.Id,
 				InstanceCode: inst.GetString("code"),
-				ItemID:       item.Id,
 				ItemCode:     item.GetString("code"),
 				Status:       status,
 				EnclosureID:  inst.GetString("enclosure_id"),
@@ -214,8 +211,8 @@ func PerformCreate(app core.App, in CreateInput) (*MutationOutcome, error) {
 	return &out, nil
 }
 
-// PerformEdit applies cosmetic field updates (code, serial, rfid_epc,
-// notes). No audit, no lifecycle event — mirrors the existing PB hook's
+// PerformEdit applies cosmetic field updates (serial, rfid_epc, notes,
+// enclosure). No audit, no lifecycle event — mirrors the existing PB hook's
 // rule that edits which don't change status are not lifecycle events.
 // Returns the post-edit identifiers so the caller can echo to the SPA.
 func PerformEdit(app core.App, in EditInput) (*InstanceResult, error) {
@@ -228,9 +225,6 @@ func PerformEdit(app core.App, in EditInput) (*InstanceResult, error) {
 			"code = {:c}", dbx.Params{"c": in.InstanceCode})
 		if err != nil {
 			return fmt.Errorf("find item_instance %q: %w", in.InstanceCode, err)
-		}
-		if in.Code != nil {
-			inst.Set("code", *in.Code)
 		}
 		if in.Serial != nil {
 			inst.Set("serial", *in.Serial)
@@ -254,7 +248,6 @@ func PerformEdit(app core.App, in EditInput) (*InstanceResult, error) {
 		out = InstanceResult{
 			InstanceID:   inst.Id,
 			InstanceCode: inst.GetString("code"),
-			ItemID:       item.Id,
 			ItemCode:     item.GetString("code"),
 			Status:       inst.GetString("status"),
 			EnclosureID:  inst.GetString("enclosure_id"),
@@ -328,7 +321,6 @@ func PerformSetStatus(app core.App, in ToggleInput, target string) (*MutationOut
 		result := InstanceResult{
 			InstanceID:   inst.Id,
 			InstanceCode: inst.GetString("code"),
-			ItemID:       itemID,
 			ItemCode:     item.GetString("code"),
 			Status:       inst.GetString("status"),
 			EnclosureID:  inst.GetString("enclosure_id"),
@@ -386,7 +378,6 @@ func PublishLifecycle(app core.App, out *MutationOutcome) {
 	payload := events.BuildInstanceLifecyclePayload(events.InstanceLifecycleInput{
 		InstanceID:        out.Result.InstanceID,
 		InstanceCode:      out.Result.InstanceCode,
-		ItemID:            out.Result.ItemID,
 		ItemCode:          out.Result.ItemCode,
 		KioskCode:         id.KioskCode,
 		LocationCode:      id.LocationCode,
@@ -410,7 +401,6 @@ func PublishLifecycle(app core.App, out *MutationOutcome) {
 type SnapshotRow struct {
 	InstanceID   string `json:"instance_id"`
 	InstanceCode string `json:"instance_code"`
-	ItemID       string `json:"item_id"`
 	ItemCode     string `json:"item_code"`
 	ItemName     string `json:"item_name"`
 	Serial       string `json:"serial"`
@@ -458,7 +448,6 @@ func Snapshot(app core.App, itemCode string) ([]SnapshotRow, error) {
 		row := SnapshotRow{
 			InstanceID:   r.Id,
 			InstanceCode: r.GetString("code"),
-			ItemID:       itemID,
 			Serial:       r.GetString("serial"),
 			RFIDEPC:      r.GetString("rfid_epc"),
 			Status:       r.GetString("status"),
@@ -505,7 +494,6 @@ func buildOutcome(inst, audit *core.Record) MutationOutcome {
 		Result: InstanceResult{
 			InstanceID:   inst.Id,
 			InstanceCode: inst.GetString("code"),
-			ItemID:       inst.GetString("item"),
 			Status:       inst.GetString("status"),
 			EnclosureID:  inst.GetString("enclosure_id"),
 		},

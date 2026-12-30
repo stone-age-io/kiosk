@@ -49,21 +49,24 @@ watch(availableKinds, (kinds) => {
   if (!kinds.includes(kind.value)) kind.value = kinds[0]
 })
 
-const KIND_META: Record<Kind, { label: string; columns: string; required: string }> = {
+const KIND_META: Record<Kind, { label: string; columns: string; required: string; matches: string }> = {
   items: {
     label: 'Items',
     columns: 'code, name, type, unit, tracking_mode, category, active, notes, quantity_on_hand, reorder_threshold',
     required: 'code, name, type (tool|consumable); tracking_mode defaults to quantity',
+    matches: 'code',
   },
   users: {
     label: 'Workers',
-    columns: 'code, name, email, phone, role, group, active, badge',
-    required: 'code, name; role defaults to worker, group auto-creates if missing',
+    columns: 'code, external_id, name, email, phone, role, group, active, badge',
+    required: 'name, and email for a new worker; a blank code is generated for a new worker, role defaults to worker, group auto-creates if missing',
+    matches: 'the first of code, external_id and email that is filled in',
   },
   groups: {
     label: 'Groups',
     columns: 'code, name, contact_email, contact_phone, notes, active',
     required: 'code, name',
+    matches: 'code',
   },
 }
 
@@ -212,7 +215,7 @@ const columns: ColumnDef[] = [
         Upload a CSV with columns:
         <code class="font-mono text-slate-300">{{ KIND_META[kind].columns }}</code>.
         Required: {{ KIND_META[kind].required }}. Rows match existing records by
-        <code class="font-mono text-slate-300">code</code> (upsert); records not in the CSV are left alone.
+        {{ KIND_META[kind].matches }} (upsert); records not in the CSV are left alone.
       </p>
 
       <form

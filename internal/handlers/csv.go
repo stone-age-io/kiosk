@@ -160,3 +160,17 @@ func (h *Handlers) ItemsExportCSV(re *core.RequestEvent) error {
 	))
 	return exports.WriteItemsCSV(h.App, w)
 }
+
+// UsersExportCSV streams the active workers for another application's import.
+// See exports.WriteUsersCSV for what it leaves out.
+func (h *Handlers) UsersExportCSV(re *core.RequestEvent) error {
+	if err := h.requireAdmin(re); err != nil {
+		return err
+	}
+	w := re.Response
+	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+	w.Header().Set("Content-Disposition", fmt.Sprintf(
+		"attachment; filename=\"workers-%s.csv\"", time.Now().UTC().Format("20060102-150405"),
+	))
+	return exports.WriteUsersCSV(h.App, w)
+}

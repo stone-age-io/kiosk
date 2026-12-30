@@ -369,7 +369,6 @@ func PublishPunchEvent(res *timeclock.PunchResult, in timeclock.PunchInput, reco
 		PunchID:            res.PunchID,
 		KioskCode:          id.KioskCode,
 		LocationCode:       id.LocationCode,
-		UserID:             res.UserID,
 		UserCode:           res.UserCode,
 		Direction:          res.Direction,
 		OccurredAt:         res.OccurredAt,

@@ -246,6 +246,7 @@ func main() {
 		e.Router.GET("/branding/logo", h.Logo)
 		e.Router.GET("/branding/custom.css", h.CustomCSS)
 		e.Router.GET("/api/kiosk/items.csv", h.ItemsExportCSV)
+		e.Router.GET("/api/kiosk/users.csv", h.UsersExportCSV)
 		e.Router.GET("/api/kiosk/transactions.csv", h.TransactionsExportCSV)
 		e.Router.GET("/api/kiosk/catalog/integrity", h.CatalogIntegrity(cp))
 		e.Router.POST("/api/kiosk/catalog/reconcile", h.CatalogReconcile(cp))

@@ -12,6 +12,10 @@ History before this file is in `git log`.
 **Breaking:** a worker's code no longer scans as their badge. Workers with no
 badge cannot check anything out until you give them one, so do that first.
 
+**Breaking:** events no longer carry `user_id` or `item_id`. Use `user_code` and
+`item_code`, which were always there. Check your rules, dashboards and
+webhook receivers before you upgrade.
+
 ### Changed
 
 - **Only a badge scans.** A worker with no `badge` used to scan their `code`.
@@ -21,9 +25,34 @@ badge cannot check anything out until you give them one, so do that first.
   `badge` column. A card printed with the code itself needs replacing.
 - **A badge can't be the worker's own code**, in any letter case. The worker
   form and the CSV import refuse it. The upgrade clears a badge that is one.
+- **A worker's code never changes.** The kiosk refuses a change from the form and
+  the record API, because the ledger and stored events use the code. A new code
+  can hold letters, digits, `-` and `_`, and two codes can't differ only in case. A
+  worker who already has a code keeps it as it is, but a new kiosk node does not
+  accept one that breaks these rules.
+- **Events and command replies name people and items by code only.** `user_id`
+  and `item_id` are gone from both. A unit's `instance_id` and
+  `item_instance_id` stay, because the controller pairs a return with its
+  checkout by them. The cart in the `read.trigger` reply and the rows of
+  `checkout.snapshot` keep their record ids.
+- **A unit's code never changes either.** The Items page and the record API
+  refuse it, and the `instance.edit` command ignores a `code` field. If a code
+  is wrong, retire the unit and add a new one.
+- **A workers import finds a person by code, `external_id` or email**, whichever
+  comes first and is filled in. A row whose values belong to two people is an
+  error.
 
 ### Added
 
+- **A worker's code is generated when you leave it blank**, as `XXX-XXX`, in the
+  form and in the CSV import.
+- **External ID for workers**, for an employee number that can change. It is in
+  the form, the import, the catalog and the timeclock CSV. In the timeclock CSV
+  it is the last column, so an import that reads by position still works.
+- **Export CSV on the Workers page**, `GET /api/kiosk/users.csv`: the active
+  workers with `code`, `external_id`, `name` and `email`. It is the file that
+  another application imports, so each person keeps one code in both. It has no
+  badge.
 - **The upgrade lists active workers with no badge** in the log, once, as
   `workers.no_badge`. After that, the Workers page shows who has none, and
   **No badge** filters to them.

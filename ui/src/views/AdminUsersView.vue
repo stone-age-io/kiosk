@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { download } from '../lib/api'
 import { pb } from '../lib/pb'
 import UserDialog from '../components/UserDialog.vue'
 import GroupDialog from '../components/GroupDialog.vue'
@@ -50,7 +51,7 @@ function buildFilter(): string {
   const q = search.value.trim()
   if (q) {
     const safe = pbEscape(q)
-    clauses.push(`(code ~ "${safe}" || badge ~ "${safe}" || name ~ "${safe}" || email ~ "${safe}" || group.code ~ "${safe}")`)
+    clauses.push(`(code ~ "${safe}" || external_id ~ "${safe}" || badge ~ "${safe}" || name ~ "${safe}" || email ~ "${safe}" || group.code ~ "${safe}")`)
   }
   if (!showInactive.value) {
     clauses.push('active = true')
@@ -176,28 +177,34 @@ function isFKConstraintError(msg: string): boolean {
   return m.includes('foreign key') || m.includes('constraint') || m.includes('referenced')
 }
 
-async function persistSave(data: Partial<WorkerRecord>): Promise<boolean> {
-  const isEdit = !!data.id
-  if (isEdit) {
-    await pb.collection('users').update<WorkerRecord>(data.id!, data)
-  } else {
-    const pw = randomPassword()
-    await pb.collection('users').create<WorkerRecord>({
-      ...data,
-      password: pw,
-      passwordConfirm: pw,
-    } as Record<string, unknown>)
+// Returns the saved record, because the server generates a blank code.
+async function persistSave(data: Partial<WorkerRecord>): Promise<WorkerRecord> {
+  if (data.id) {
+    return pb.collection('users').update<WorkerRecord>(data.id, data)
   }
-  return isEdit
+  const pw = randomPassword()
+  return pb.collection('users').create<WorkerRecord>({
+    ...data,
+    password: pw,
+    passwordConfirm: pw,
+  } as Record<string, unknown>)
+}
+
+async function exportCsv() {
+  try {
+    await download('/api/kiosk/users.csv')
+  } catch (e) {
+    toast.error(`Export failed: ${(e as Error).message}`)
+  }
 }
 
 async function onSave(data: Partial<WorkerRecord>) {
   error.value = null
   try {
-    const wasEdit = await persistSave(data)
+    const saved = await persistSave(data)
     editing.value = null
     await load()
-    toast.success(wasEdit ? `Saved ${data.code ?? 'worker'}` : `Created ${data.code ?? 'worker'}`)
+    toast.success(`${data.id ? 'Saved' : 'Created'} ${saved.name} (${saved.code})`)
   } catch (e) {
     const msg = (e as Error).message
     error.value = msg
@@ -208,10 +215,10 @@ async function onSave(data: Partial<WorkerRecord>) {
 async function onSaveAndAdd(data: Partial<WorkerRecord>) {
   error.value = null
   try {
-    await persistSave(data)
+    const saved = await persistSave(data)
     editing.value = {}
     await load()
-    toast.success(`Created ${data.code ?? 'worker'} — ready for next`)
+    toast.success(`Created ${saved.name} (${saved.code}) — ready for next`)
   } catch (e) {
     const msg = (e as Error).message
     error.value = msg
@@ -272,14 +279,24 @@ async function onCreateGroupFromUser(data: Partial<GroupRecord>) {
         <h1 class="text-2xl font-semibold">Workers</h1>
         <p class="text-sm text-slate-400">{{ total }} total</p>
       </div>
-      <button
-        v-if="!managed"
-        type="button"
-        class="px-4 py-2 rounded-lg bg-brand-primary hover:bg-brand-primary-hover text-white font-medium"
-        @click="openNew"
-      >
-        New worker
-      </button>
+      <div class="flex gap-2">
+        <button
+          type="button"
+          class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm"
+          title="Active workers, as a file that another application can import"
+          @click="exportCsv"
+        >
+          Export CSV
+        </button>
+        <button
+          v-if="!managed"
+          type="button"
+          class="px-4 py-2 rounded-lg bg-brand-primary hover:bg-brand-primary-hover text-white font-medium"
+          @click="openNew"
+        >
+          New worker
+        </button>
+      </div>
     </header>
 
     <div class="flex flex-col sm:flex-row sm:items-center gap-3 mb-4">
@@ -287,7 +304,7 @@ async function onCreateGroupFromUser(data: Partial<GroupRecord>) {
         ref="searchInput"
         v-model="search"
         type="search"
-        placeholder="Search code, badge, name, email, group… (press / to focus)"
+        placeholder="Search code, external ID, badge, name, email, group… (press / to focus)"
         class="flex-1 rounded-lg bg-slate-900 border border-slate-800 px-3 py-2 text-slate-100"
       />
       <label class="flex items-center gap-2 text-sm text-slate-300 whitespace-nowrap">
@@ -318,6 +335,10 @@ async function onCreateGroupFromUser(data: Partial<GroupRecord>) {
       @update:page="onPageChange"
       @update:per-page="onPerPageChange"
     >
+      <template #cell-name="{ row }">
+        <div>{{ row.name }}</div>
+        <div class="font-mono text-xs text-slate-400 whitespace-nowrap">{{ row.code }}</div>
+      </template>
       <template #cell-email="{ row }">
         <span class="text-slate-400">{{ row.email }}</span>
       </template>

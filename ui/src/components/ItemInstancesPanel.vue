@@ -43,7 +43,7 @@ const error = ref<string | null>(null)
 // Draft row for "new instance" inline form. Null when not adding.
 const draft = ref<Partial<ItemInstance> | null>(null)
 const editingId = ref<string | null>(null)
-const editingDraft = ref<{ code?: string; serial?: string; rfid_epc?: string; notes?: string; enclosure_id?: string } | null>(null)
+const editingDraft = ref<{ serial?: string; rfid_epc?: string; notes?: string; enclosure_id?: string } | null>(null)
 
 async function load() {
   loading.value = true
@@ -94,10 +94,9 @@ async function saveDraft() {
 
 function startEdit(row: InstanceRow) {
   editingId.value = row.id
-  // Cosmetic fields only — status changes go through the lifecycle actions, not
+  // Cosmetic fields only — a unit's code never changes, and status changes go through the lifecycle actions, not
   // this form (sending status here would risk an unintended transition).
   editingDraft.value = {
-    code: row.code,
     serial: row.serial,
     rfid_epc: row.rfid_epc,
     notes: row.notes,
@@ -232,13 +231,7 @@ const hasRows = computed(() => rows.value.length > 0)
             </td>
           </tr>
           <tr v-else class="bg-slate-900/70">
-            <td class="px-2 py-2">
-              <input
-                v-model="editingDraft!.code"
-                type="text"
-                class="w-full rounded bg-slate-800 border border-slate-700 px-2 py-1 text-sm"
-              />
-            </td>
+            <td class="px-2 py-2 font-mono text-slate-200" title="A unit's code can't change">{{ row.code }}</td>
             <td class="px-2 py-2">
               <input v-model="editingDraft!.serial" type="text" class="w-full rounded bg-slate-800 border border-slate-700 px-2 py-1 text-sm" />
             </td>

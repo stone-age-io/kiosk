@@ -375,6 +375,7 @@ func main() {
 		e.Router.POST("/api/kiosk/groups/import", h.GroupsCSVImport)
 		e.Router.GET("/api/kiosk/groups/import/template", h.GroupsCSVImportTemplate)
 		e.Router.GET("/api/kiosk/items.csv", h.ItemsExportCSV)
+		e.Router.GET("/api/kiosk/users.csv", h.UsersExportCSV)
 		e.Router.POST("/api/kiosk/items/{id}/adjust", h.AdjustItemStock)
 		e.Router.POST("/api/kiosk/checkouts/by-line/{transaction_line_id}/close", h.AdminCloseCheckout)
 		e.Router.GET("/api/kiosk/transactions.csv", h.TransactionsExportCSV)

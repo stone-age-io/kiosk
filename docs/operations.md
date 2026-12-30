@@ -425,7 +425,16 @@ PocketBase itself: collections, settings and system tables.
 
 ---
 
-## 11. Give a Worker a Card, or Replace One
+## 11. Add a Worker, and Give Them a Card
+
+Click **New worker** on **Admin → Workers**. In managed mode, do this on the
+controller. Leave **Worker code** blank to generate one, and put their employee
+number in **External ID**. The number can change later, and the code can't.
+
+If another application already has your people, import its file on **Admin →
+Import** instead, so that each person keeps one code in both. **Export CSV** on
+the Workers page makes that file for the next application
+([CSV import format](schema.md#9-csv-import-format)).
 
 A worker's **code** is permanent: the ledger, the timeclock and the events all
 use it. Their **Badge** is what their card scans as. A worker with no badge

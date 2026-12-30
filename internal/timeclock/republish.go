@@ -76,7 +76,6 @@ func RepublishPunches(app core.App, from, to string, publish func(subject string
 			PunchID:            r.Id,
 			KioskCode:          kioskCode,
 			LocationCode:       r.GetString("location_code"),
-			UserID:             r.GetString("user"),
 			UserCode:           r.GetString("user_code"),
 			Direction:          r.GetString("direction"),
 			OccurredAt:         r.GetDateTime("occurred_at").Time(),

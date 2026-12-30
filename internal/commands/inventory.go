@@ -34,7 +34,6 @@ type inventoryAdjustRequest struct {
 // the controller can pass them through without remapping.
 type inventoryAdjustReply struct {
 	AdjustmentID string `json:"adjustment_id"`
-	ItemID       string `json:"item_id"`
 	ItemCode     string `json:"item_code"`
 	Delta        int    `json:"delta"`
 	NewQuantity  int    `json:"new_quantity"`
@@ -101,7 +100,6 @@ func (d *Dispatcher) handleInventoryAdjust(_ context.Context, payload []byte) Re
 
 	return Reply{Success: true, Data: inventoryAdjustReply{
 		AdjustmentID: result.AdjustmentID,
-		ItemID:       result.ItemID,
 		ItemCode:     req.ItemCode,
 		Delta:        result.Delta,
 		NewQuantity:  result.NewQuantity,

@@ -25,6 +25,7 @@ const emit = defineEmits<{
 
 const form = reactive<Partial<WorkerRecord>>({
   code: '',
+  external_id: '',
   badge: '',
   name: '',
   email: '',
@@ -42,6 +43,7 @@ watch(
     if (!open) return
     Object.assign(form, {
       code: '',
+      external_id: '',
       badge: '',
       name: '',
       email: '',
@@ -81,27 +83,39 @@ function onSubmitAndAdd() {
     <form class="flex flex-col gap-4" @submit.prevent="onSubmit">
       <div class="grid grid-cols-2 gap-3">
         <label class="flex flex-col gap-1">
-          <span class="text-sm text-slate-400">Worker code</span>
+          <span class="text-sm text-slate-400">Worker code <span v-if="!isEdit" class="text-slate-500">(optional)</span></span>
           <input
-            v-model="form.code"
+            v-model.trim="form.code"
             type="text"
-            required
-            placeholder="EMP-4042"
-            :disabled="managed"
+            :disabled="managed || isEdit"
             class="rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-slate-100 disabled:opacity-60 disabled:cursor-not-allowed"
           />
+          <span v-if="!managed" class="text-xs text-slate-500">
+            {{ isEdit ? "A code can't change." : "Leave it blank to generate one. It can't change later." }}
+          </span>
         </label>
         <label class="flex flex-col gap-1">
-          <span class="text-sm text-slate-400">Name</span>
+          <span class="text-sm text-slate-400">External ID <span class="text-slate-500">(optional)</span></span>
           <input
-            v-model="form.name"
+            v-model.trim="form.external_id"
             type="text"
-            required
             :disabled="managed"
             class="rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-slate-100 disabled:opacity-60 disabled:cursor-not-allowed"
           />
+          <span class="text-xs text-slate-500">Their employee number. It's in the timeclock export for payroll.</span>
         </label>
       </div>
+
+      <label class="flex flex-col gap-1">
+        <span class="text-sm text-slate-400">Name</span>
+        <input
+          v-model="form.name"
+          type="text"
+          required
+          :disabled="managed"
+          class="rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-slate-100 disabled:opacity-60 disabled:cursor-not-allowed"
+        />
+      </label>
 
       <label class="flex flex-col gap-1">
         <span class="text-sm text-slate-400">Badge <span class="text-slate-500">(optional)</span></span>

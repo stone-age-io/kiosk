@@ -355,29 +355,32 @@ func (w *Watcher) upsertUser(p UserPayload) error {
 		badge = ""
 	}
 	rec.Set("badge", badge)
-	if err := w.releaseBadge(badge, p.Code); err != nil {
-		return err
+	rec.Set("external_id", p.ExternalID)
+	for field, value := range map[string]string{"badge": badge, "external_id": p.ExternalID} {
+		if err := w.release(field, value, p.Code); err != nil {
+			return err
+		}
 	}
 	return w.app.Save(rec)
 }
 
-// releaseBadge takes a badge off any other worker who holds it here. The
-// controller has already moved it, but a kiosk that was offline can see the
+// release clears a unique field on any other worker who holds the value here.
+// The controller has already moved it, but a kiosk that was offline can see the
 // new holder's entry before the old one's, and the unique index would then
 // drop the new holder's update until the next resync.
-func (w *Watcher) releaseBadge(badge, code string) error {
-	if badge == "" {
+func (w *Watcher) release(field, value, code string) error {
+	if value == "" {
 		return nil
 	}
 	holder, err := w.app.FindFirstRecordByFilter("users",
-		"badge = {:b} && code != {:c}", dbx.Params{"b": badge, "c": code})
+		field+" = {:v} && code != {:c}", dbx.Params{"v": value, "c": code})
 	if isNotFound(err) {
 		return nil
 	}
 	if err != nil {
 		return err
 	}
-	holder.Set("badge", "")
+	holder.Set(field, "")
 	return w.app.Save(holder)
 }
 

@@ -11,7 +11,6 @@ import (
 // carried so the controller's SPA (and an operator reading a log line) can
 // see what changed without a follow-up snapshot.
 type ReorderThresholdResult struct {
-	ItemID           string `json:"item_id"`
 	ItemCode         string `json:"item_code"`
 	ReorderThreshold int    `json:"reorder_threshold"`
 	PrevThreshold    int    `json:"prev_threshold"`
@@ -68,7 +67,6 @@ func PerformSetReorderThreshold(app core.App, itemCode string, value int) (*Reor
 	}
 
 	return &ReorderThresholdResult{
-		ItemID:           item.Id,
 		ItemCode:         item.GetString("code"),
 		ReorderThreshold: value,
 		PrevThreshold:    prev,

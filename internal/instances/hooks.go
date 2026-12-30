@@ -2,7 +2,7 @@
 // audit row + publish an instance.lifecycle event for create and status
 // changes (in_service ⇄ maintenance ⇄ retired).
 //
-// Cosmetic edits (code / serial / rfid_epc / notes) and status-unchanged
+// Cosmetic edits (serial / rfid_epc / notes) and status-unchanged
 // updates are intentionally not audited — they don't change "which physical
 // thing this row represents" or its lifecycle state. Auditing every typo fix
 // would bury the high-signal lifecycle changes.
@@ -26,10 +26,14 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"ganigeorgiev.com/pocketbase/pocketbase/tools/router"
 
 	"github.com/stone-age-io/kiosk/internal/events"
 	"github.com/stone-age-io/kiosk/internal/kioskctx"
 )
+
+// codeFrozenMessage is what an admin reads when they try to change a unit's code.
+const codeFrozenMessage = "A unit's code can't change, because past transactions and events use it. If it's wrong, retire this unit and add a new one."
 
 // publisher is the *Publisher / *Publish hook target. Decoupled so tests can
 // capture events without real NATS.
@@ -116,6 +120,12 @@ func (h *Hooks) Register(app core.App) {
 		return e.Next()
 	})
 	app.OnRecordUpdate("item_instances").BindFunc(func(e *core.RecordEvent) error {
+		// The original is blank only on a record that was created in memory and
+		// not read back, which no update path does.
+		old := e.Record.Original().GetString("code")
+		if old != "" && old != e.Record.GetString("code") {
+			return router.NewBadRequestError(codeFrozenMessage, nil)
+		}
 		normalizeEPC(e.Record)
 		return e.Next()
 	})
@@ -291,7 +301,6 @@ func (h *Hooks) writeAudit(app core.App, in auditInput) {
 	payload := events.BuildInstanceLifecyclePayload(events.InstanceLifecycleInput{
 		InstanceID:    in.Record.Id,
 		InstanceCode:  in.Record.GetString("code"),
-		ItemID:        in.Record.GetString("item"),
 		ItemCode:      itemCode,
 		ItemName:      itemName,
 		KioskCode:     id.KioskCode,

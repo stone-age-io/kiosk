@@ -178,6 +178,7 @@ func TestInstanceEdit_CosmeticNoAudit(t *testing.T) {
 	editPayload, _ := json.Marshal(map[string]any{
 		"instance_code": "DRILL-EDIT",
 		"serial":        newSerial,
+		"code":          "DRILL-NEW", // ignored: a unit's code never changes
 	})
 	reply := d.handleInstanceEdit(context.Background(), editPayload)
 	if !reply.Success {

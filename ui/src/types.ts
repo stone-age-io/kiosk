@@ -71,7 +71,6 @@ export interface PunchStatus {
 // PunchResult is the reply from the punch endpoints.
 export interface PunchResult {
   punch_id: string
-  user_id: string
   user_code: string
   user_name: string
   direction: 'in' | 'out'
@@ -366,6 +365,8 @@ export interface WorkerRecord {
   email: string
   phone: string
   code: string
+  // Another system's number for them, such as their employee number.
+  external_id?: string
   name: string
   role: 'worker' | 'foreman'
   // What their card scans as. Blank means they can't scan at a kiosk.
@@ -477,7 +478,6 @@ export interface InventorySnapshotResponse {
 // adjust. The controller endpoint passes the kiosk's reply through unchanged.
 export interface InventoryAdjustResponse {
   adjustment_id: string
-  item_id: string
   item_code: string
   delta: number
   new_quantity: number
@@ -490,7 +490,6 @@ export interface InventoryAdjustResponse {
 // different alert levels for the same SKU — so this command is the only way a
 // managed kiosk receives one.
 export interface InventoryThresholdResponse {
-  item_id: string
   item_code: string
   reorder_threshold: number
   prev_threshold: number

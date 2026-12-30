@@ -99,7 +99,6 @@ type PunchInput struct {
 // backdated correction may not change it).
 type PunchResult struct {
 	PunchID    string    `json:"punch_id"`
-	UserID     string    `json:"user_id"`
 	UserCode   string    `json:"user_code"`
 	UserName   string    `json:"user_name"`
 	Direction  string    `json:"direction"`
@@ -310,7 +309,6 @@ func PerformPunch(app core.App, fleet *Fleet, checkoutFleet *CheckoutFleet, rule
 
 		out = PunchResult{
 			PunchID:    rec.Id,
-			UserID:     target.Id,
 			UserCode:   in.TargetUserCode,
 			UserName:   target.GetString("name"),
 			Direction:  in.Direction,
@@ -346,7 +344,6 @@ func fetchPunchByCommandID(app core.App, fleet *Fleet, commandID string) (*Punch
 	}
 	res := &PunchResult{
 		PunchID:    rec.Id,
-		UserID:     userID,
 		UserCode:   userCode,
 		Direction:  rec.GetString("direction"),
 		OccurredAt: rec.GetDateTime("occurred_at").Time(),

@@ -127,14 +127,15 @@ func expectedUserKeys(app core.App) (map[string][]byte, error) {
 			continue
 		}
 		payload := catalog.UserPayload{
-			Code:      code,
-			Name:      u.GetString("name"),
-			Email:     u.GetString("email"),
-			Phone:     u.GetString("phone"),
-			Role:      u.GetString("role"),
-			GroupCode: groupCodeByID[u.GetString("group")],
-			Active:    u.GetBool("active"),
-			Badge:     u.GetString("badge"),
+			Code:       code,
+			Name:       u.GetString("name"),
+			Email:      u.GetString("email"),
+			Phone:      u.GetString("phone"),
+			Role:       u.GetString("role"),
+			GroupCode:  groupCodeByID[u.GetString("group")],
+			Active:     u.GetBool("active"),
+			Badge:      u.GetString("badge"),
+			ExternalID: u.GetString("external_id"),
 		}
 		data, err := catalog.MarshalUser(payload)
 		if err != nil {

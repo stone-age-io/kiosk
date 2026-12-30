@@ -35,9 +35,7 @@ type checkoutCloseReply struct {
 	TransactionID  string `json:"transaction_id"`
 	LineID         string `json:"line_id"`
 	OpenCheckoutID string `json:"open_checkout_id"`
-	ItemID         string `json:"item_id"`
 	ItemCode       string `json:"item_code"`
-	UserID         string `json:"user_id"`
 	UserCode       string `json:"user_code"`
 	ClosureReason  string `json:"closure_reason"`
 }
@@ -98,9 +96,7 @@ func (d *Dispatcher) handleCheckoutClose(_ context.Context, payload []byte) Repl
 		TransactionID:  result.TransactionID,
 		LineID:         result.LineID,
 		OpenCheckoutID: result.OpenCheckoutID,
-		ItemID:         result.ItemID,
 		ItemCode:       result.ItemCode,
-		UserID:         result.UserID,
 		UserCode:       result.UserCode,
 		ClosureReason:  result.ClosureReason,
 	}}

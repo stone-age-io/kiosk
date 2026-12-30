@@ -112,6 +112,7 @@ func TestExpectedUserKeys_BuildsByCode(t *testing.T) {
 		t.Fatalf("find Alice: %v", err)
 	}
 	alice.Set("badge", "CARD-1")
+	alice.Set("external_id", "4042")
 	if err := app.Save(alice); err != nil {
 		t.Fatalf("set badge: %v", err)
 	}
@@ -131,7 +132,7 @@ func TestExpectedUserKeys_BuildsByCode(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unmarshal: %v", err)
 	}
-	if payload.Code != "EMP-1" || payload.Name != "Alice" || payload.Badge != "CARD-1" {
+	if payload.Code != "EMP-1" || payload.Name != "Alice" || payload.Badge != "CARD-1" || payload.ExternalID != "4042" {
 		t.Errorf("payload: got %+v", payload)
 	}
 }

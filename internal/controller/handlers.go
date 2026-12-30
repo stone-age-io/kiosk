@@ -167,6 +167,20 @@ func (h *Handlers) ItemsExportCSV(re *core.RequestEvent) error {
 	return exports.WriteItemsCSV(h.App, w)
 }
 
+// UsersExportCSV streams the active workers for another application's import.
+func (h *Handlers) UsersExportCSV(re *core.RequestEvent) error {
+	if err := h.requireAdmin(re); err != nil {
+		return err
+	}
+	w := re.Response
+	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+	w.Header().Set("Content-Disposition", fmt.Sprintf(
+		"attachment; filename=\"controller-workers-%s.csv\"",
+		time.Now().UTC().Format("20060102-150405"),
+	))
+	return exports.WriteUsersCSV(h.App, w)
+}
+
 // CatalogIntegrity returns a request handler that runs a read-only diff
 // of the controller's catalog DB against the live JetStream KV buckets.
 // The closure captures the CatalogPublisher (which owns the bucket

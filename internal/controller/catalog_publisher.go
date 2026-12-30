@@ -268,14 +268,15 @@ func (p *CatalogPublisher) publishUser(rec *core.Record) {
 		}
 	}
 	payload := catalog.UserPayload{
-		Code:      rec.GetString("code"),
-		Name:      rec.GetString("name"),
-		Email:     rec.GetString("email"),
-		Phone:     rec.GetString("phone"),
-		Role:      rec.GetString("role"),
-		GroupCode: groupCode,
-		Active:    rec.GetBool("active"),
-		Badge:     rec.GetString("badge"),
+		Code:       rec.GetString("code"),
+		Name:       rec.GetString("name"),
+		Email:      rec.GetString("email"),
+		Phone:      rec.GetString("phone"),
+		Role:       rec.GetString("role"),
+		GroupCode:  groupCode,
+		Active:     rec.GetBool("active"),
+		Badge:      rec.GetString("badge"),
+		ExternalID: rec.GetString("external_id"),
 	}
 	data, err := catalog.MarshalUser(payload)
 	if err != nil {

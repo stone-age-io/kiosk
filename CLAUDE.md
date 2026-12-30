@@ -452,6 +452,14 @@ place that reads it. The code is in every event, so it must never work as a
 card (ADR 0013 rule 3 in platform-docs). `workers.Register` refuses a badge
 that is the worker's own code. Everything after the scan uses `code`.
 
+**A worker's code is permanent, and it is how a message names them.**
+`workers.Register` generates a blank `code`, checks a typed one and refuses a
+change, on all three binaries. An employee number goes in `users.external_id`.
+Events and command replies name people and items by code, never by record id; a
+unit's `instance_id` stays, because the controller pairs a return with its
+checkout by it (ADR 0013 rule 6). A unit's own `code` is permanent too:
+`internal/instances` refuses a change on every save.
+
 **Schema is code, not SQL.** `migrations/1779000000_init.go` defines the
 original v1 schema (modifies the default `users`; creates `admins`, `items`,
 `transactions`, `transaction_lines`, `open_checkouts`) including rules,

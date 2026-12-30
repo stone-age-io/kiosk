@@ -21,7 +21,6 @@ import {
 interface InstanceRow {
   instance_id: string
   instance_code: string
-  item_id: string
   item_code: string
   item_name: string
   serial: string
@@ -219,17 +218,16 @@ async function submitForm() {
     } else {
       // Edit: only the fields that actually changed; the server's PATCH
       // ignores fields that weren't touched, so we can send everything
-      // editable. Code/notes/serial/rfid only — status changes go through
-      // the status-transition dialog.
+      // editable. Notes/serial/rfid/enclosure only — a unit's code never
+      // changes, and status changes go through the status-transition dialog.
       const body: Record<string, string> = {
-        code: form.value.code.trim(),
         serial: form.value.serial.trim(),
         rfid_epc: form.value.rfid_epc.trim(),
         notes: form.value.notes.trim(),
         enclosure_id: form.value.enclosure_id.trim(),
       }
       const updated = await api.patch<InstanceRow>(
-        `/api/controller/kiosks/${encodeURIComponent(props.kioskCode)}/instances/${encodeURIComponent(rowInstanceCode())}`,
+        `/api/controller/kiosks/${encodeURIComponent(props.kioskCode)}/instances/${encodeURIComponent(form.value.code)}`,
         body,
       )
       const idx = rows.value.findIndex((x) => x.instance_id === updated.instance_id)
@@ -250,14 +248,6 @@ async function submitForm() {
   }
 }
 
-// rowInstanceCode reads the editing row's original code (path identifier) —
-// distinct from form.code which may have been changed to a new value as
-// part of this same edit.
-function rowInstanceCode(): string {
-  const r = rows.value.find((x) => x.instance_id === form.value.instance_id)
-  return r?.instance_code ?? form.value.code
-}
-
 // hydrateRow fills in any fields the kiosk's reply omitted. The reply uses
 // InstanceResult which is leaner than the snapshot shape; defaults keep
 // table rendering consistent.
@@ -265,7 +255,6 @@ function hydrateRow(r: Partial<InstanceRow>): InstanceRow {
   return {
     instance_id: r.instance_id ?? '',
     instance_code: r.instance_code ?? '',
-    item_id: r.item_id ?? '',
     item_code: r.item_code ?? '',
     item_name: r.item_name ?? '',
     serial: r.serial ?? '',
@@ -469,7 +458,8 @@ const columns = computed<ColumnDef[]>(() => {
             type="text"
             required
             placeholder="e.g. DRILL-042"
-            class="rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-slate-100 font-mono"
+            :disabled="dialogMode === 'edit'"
+            class="rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-slate-100 font-mono disabled:opacity-60 disabled:cursor-not-allowed"
           />
         </label>
         <label class="flex flex-col gap-1">

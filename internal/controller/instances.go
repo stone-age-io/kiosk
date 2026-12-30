@@ -161,7 +161,6 @@ func (h *Handlers) InstanceCreate(nc *nats.Conn, reg *HeartbeatRegistry) func(*c
 // --- Edit (cosmetic) ---
 
 type instanceEditRequest struct {
-	Code        *string `json:"code,omitempty"`
 	Serial      *string `json:"serial,omitempty"`
 	RFIDEPC     *string `json:"rfid_epc,omitempty"`
 	Notes       *string `json:"notes,omitempty"`
@@ -170,7 +169,6 @@ type instanceEditRequest struct {
 
 type instanceEditCommandPayload struct {
 	InstanceCode string  `json:"instance_code"`
-	Code         *string `json:"code,omitempty"`
 	Serial       *string `json:"serial,omitempty"`
 	RFIDEPC      *string `json:"rfid_epc,omitempty"`
 	Notes        *string `json:"notes,omitempty"`
@@ -195,12 +193,11 @@ func (h *Handlers) InstanceEdit(nc *nats.Conn, reg *HeartbeatRegistry) func(*cor
 		if err := re.BindBody(&body); err != nil {
 			return re.BadRequestError("invalid request body", err)
 		}
-		if body.Code == nil && body.Serial == nil && body.RFIDEPC == nil && body.Notes == nil && body.EnclosureID == nil {
+		if body.Serial == nil && body.RFIDEPC == nil && body.Notes == nil && body.EnclosureID == nil {
 			return re.BadRequestError("at least one field is required", nil)
 		}
 		data, err := json.Marshal(instanceEditCommandPayload{
 			InstanceCode: instanceCode,
-			Code:         body.Code,
 			Serial:       body.Serial,
 			RFIDEPC:      body.RFIDEPC,
 			Notes:        body.Notes,

@@ -219,3 +219,23 @@ func firstLine(t *testing.T, buf *bytes.Buffer) string {
 	}
 	return strings.Join(rows[0], ",")
 }
+
+// Payroll reads this file, and it can read by position: a new column goes last.
+func TestWriteTimeclockCSV_ExternalIDIsLast(t *testing.T) {
+	var buf bytes.Buffer
+	if err := WriteTimeclockCSV(&buf, []PunchExportRow{{UserCode: "W1", ExternalID: "4042"}}); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := csv.NewReader(&buf).ReadAll()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "punched_at,user_code,user_name,direction,source,recorded_by,reason,force," +
+		"kiosk_code,location_code,recorded_at,punch_id,job_code,note,external_id"
+	if got := strings.Join(rows[0], ","); got != want {
+		t.Errorf("header = %s\nwant     %s", got, want)
+	}
+	if got := rows[1][len(rows[1])-1]; got != "4042" {
+		t.Errorf("last cell = %q, want the external_id", got)
+	}
+}

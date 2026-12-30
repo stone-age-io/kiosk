@@ -28,9 +28,11 @@ const (
 // controller's aggregator (internal/controller/consumer.go's EventPayload).
 // Payload key changes here require matching changes there.
 //
-// A person goes on the wire by id and code, never by name (ADR 0010 rule 7 in
-// platform-docs): an event may be kept by a history service, and whoever
-// needs the name looks it up by code.
+// A person or an item goes on the wire by code, never by record id: an id means
+// something in one database only (ADR 0013 rule 6 in platform-docs). A unit is
+// the exception, because the controller pairs a return with its checkout by the
+// unit's id. A person never goes by name (ADR 0010 rule 7): an event may be kept
+// by a history service, and whoever needs the name looks it up by code.
 
 // TransactionCompleteInput holds the fields needed to emit a
 // transaction.complete event.
@@ -40,7 +42,6 @@ type TransactionCompleteInput struct {
 	LocationCode  string
 	TerminalID    string // optional accepting/interacting terminal attribution; on the wire only when set
 	EnclosureID   string // optional enclosure_diff cabinet attribution; on the wire only when set
-	UserID        string
 	UserCode      string
 	UserGroup     string
 	StartedAt     time.Time
@@ -58,7 +59,6 @@ func BuildTransactionCompletePayload(in TransactionCompleteInput) map[string]any
 		"transaction_id": in.TransactionID,
 		"kiosk_code":     in.KioskCode,
 		"location_code":  in.LocationCode,
-		"user_id":        in.UserID,
 		"user_code":      in.UserCode,
 		"user_group":     in.UserGroup,
 		"started_at":     in.StartedAt,
@@ -100,10 +100,8 @@ type ItemActionInput struct {
 	LineID                   string
 	KioskCode                string
 	LocationCode             string
-	UserID                   string
 	UserCode                 string
 	UserGroup                string
-	ItemID                   string
 	ItemCode                 string
 	ItemName                 string
 	Action                   string
@@ -123,10 +121,8 @@ func BuildItemActionPayload(in ItemActionInput) map[string]any {
 		"line_id":                     in.LineID,
 		"kiosk_code":                  in.KioskCode,
 		"location_code":               in.LocationCode,
-		"user_id":                     in.UserID,
 		"user_code":                   in.UserCode,
 		"user_group":                  in.UserGroup,
-		"item_id":                     in.ItemID,
 		"item_code":                   in.ItemCode,
 		"item_name":                   in.ItemName,
 		"action":                      in.Action,
@@ -147,7 +143,6 @@ type InventoryAdjustInput struct {
 	AdjustmentID      string
 	KioskCode         string
 	LocationCode      string
-	ItemID            string
 	ItemCode          string
 	ItemName          string
 	Mode              string
@@ -170,7 +165,6 @@ func BuildInventoryAdjustPayload(in InventoryAdjustInput) map[string]any {
 		"adjustment_id":       in.AdjustmentID,
 		"kiosk_code":          in.KioskCode,
 		"location_code":       in.LocationCode,
-		"item_id":             in.ItemID,
 		"item_code":           in.ItemCode,
 		"item_name":           in.ItemName,
 		"mode":                in.Mode,
@@ -199,10 +193,8 @@ type AdminCloseInput struct {
 	KioskCode         string
 	LocationCode      string
 	OpenCheckoutID    string
-	ItemID            string
 	ItemCode          string
 	ItemName          string
-	UserID            string // worker whose row was closed
 	UserCode          string
 	UserGroup         string
 	ItemInstanceID    string
@@ -228,10 +220,8 @@ func BuildAdminClosePayload(in AdminCloseInput) map[string]any {
 		"kiosk_code":          in.KioskCode,
 		"location_code":       in.LocationCode,
 		"open_checkout_id":    in.OpenCheckoutID,
-		"item_id":             in.ItemID,
 		"item_code":           in.ItemCode,
 		"item_name":           in.ItemName,
-		"user_id":             in.UserID,
 		"user_code":           in.UserCode,
 		"user_group":          in.UserGroup,
 		"item_instance_id":    in.ItemInstanceID,
@@ -263,7 +253,6 @@ type TimeclockPunchInput struct {
 	PunchID            string
 	KioskCode          string
 	LocationCode       string
-	UserID             string
 	UserCode           string
 	Direction          string // "in" | "out"
 	OccurredAt         time.Time
@@ -286,7 +275,6 @@ func BuildTimeclockPunchPayload(in TimeclockPunchInput) map[string]any {
 		"punch_id":              in.PunchID,
 		"kiosk_code":            in.KioskCode,
 		"location_code":         in.LocationCode,
-		"user_id":               in.UserID,
 		"user_code":             in.UserCode,
 		"direction":             in.Direction,
 		"ts":                    TS(in.OccurredAt),
@@ -315,7 +303,6 @@ func BuildTimeclockPunchPayload(in TimeclockPunchInput) map[string]any {
 type InstanceLifecycleInput struct {
 	InstanceID        string
 	InstanceCode      string
-	ItemID            string
 	ItemCode          string
 	ItemName          string
 	KioskCode         string
@@ -341,7 +328,6 @@ func BuildInstanceLifecyclePayload(in InstanceLifecycleInput) map[string]any {
 	return map[string]any{
 		"instance_id":         in.InstanceID,
 		"instance_code":       in.InstanceCode,
-		"item_id":             in.ItemID,
 		"item_code":           in.ItemCode,
 		"item_name":           in.ItemName,
 		"kiosk_code":          in.KioskCode,

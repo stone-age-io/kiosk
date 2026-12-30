@@ -353,6 +353,30 @@ func TestWatcher_SoftDeleteUser_SetsActiveFalse(t *testing.T) {
 	}
 }
 
+// An employee number that moved to somebody else arrives before the old
+// holder's entry does, as a badge can.
+func TestWatcher_UpsertUser_ExternalID(t *testing.T) {
+	app := setupApp(t)
+	w := newTestWatcher(app)
+	for _, code := range []string{"EMP-1", "EMP-2"} {
+		if err := w.upsertUser(UserPayload{
+			Code: code, Name: code, Email: code + "@example.com",
+			Role: "worker", Active: true, ExternalID: "4042",
+		}); err != nil {
+			t.Fatalf("upsert %s: %v", code, err)
+		}
+	}
+	for code, want := range map[string]string{"EMP-1": "", "EMP-2": "4042"} {
+		rec, err := app.FindFirstRecordByFilter("users", "code = {:c}", dbx.Params{"c": code})
+		if err != nil {
+			t.Fatalf("find %s: %v", code, err)
+		}
+		if got := rec.GetString("external_id"); got != want {
+			t.Errorf("%s external_id = %q, want %q", code, got, want)
+		}
+	}
+}
+
 func TestWatcher_UpsertUser_Badge(t *testing.T) {
 	app := setupApp(t)
 	w := newTestWatcher(app)

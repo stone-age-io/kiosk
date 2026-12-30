@@ -36,7 +36,6 @@ type EventPayload struct {
 	TransactionID string    `json:"transaction_id"`
 	KioskCode     string    `json:"kiosk_code"`
 	LocationCode  string    `json:"location_code"`
-	UserID        string    `json:"user_id"`
 	UserCode      string    `json:"user_code"`
 	UserGroup     string    `json:"user_group,omitempty"`
 	CompletedAt   time.Time `json:"completed_at"`
@@ -60,7 +59,6 @@ type EventPayload struct {
 	// item_instances.id, used to pair serialized checkout/return rows
 	// during open_checkouts projection.
 	LineID                   string `json:"line_id,omitempty"`
-	ItemID                   string `json:"item_id,omitempty"`
 	ItemCode                 string `json:"item_code,omitempty"`
 	ItemName                 string `json:"item_name,omitempty"`
 	Action                   string `json:"action,omitempty"`

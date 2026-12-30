@@ -5,10 +5,11 @@
 // parsing, and JSON response shaping; the controller's seed-catalog CLI
 // reuses the same row logic so the CLI and HTTP paths can't drift.
 //
-// Each importer is upsert-by-`code`. Bad rows record an error but don't
-// abort the run; the caller decides what to do with the Result.
+// Each importer is upsert-by-`code`, and a worker also matches on their
+// external_id or email (findWorker). Bad rows record an error but don't abort
+// the run; the caller decides what to do with the Result.
 //
-// Existing records are loaded in one SELECT per kind and held in a
+// Existing items and groups are loaded in one SELECT per kind and held in a
 // code → record map; per-row work is then an in-memory diff. This makes
 // dry-run honest (it reports `would-insert` vs `would-update` rather than
 // flattening both into a single "validated" bucket) and collapses what
@@ -26,7 +27,9 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"github.com/stone-age-io/kit/codes"
 	"golang.org/x/text/encoding/charmap"
 
 	"github.com/stone-age-io/kiosk/internal/dberr"
@@ -93,8 +96,8 @@ const (
 // returned non-nil error means the upload itself was unusable (empty CSV,
 // missing header, etc.).
 //
-// One SELECT against the target collection loads all existing records into
-// a code-indexed map up front; row processing is then an in-memory diff,
+// For items and groups, one SELECT loads all existing records into a
+// code-indexed map up front; row processing is then an in-memory diff,
 // then one save per inserted/updated row (skipped on dry-run). On a real
 // run another writer racing in with the same code between snapshot and
 // save still hits PB's unique index on `code` and surfaces as
@@ -120,7 +123,14 @@ func Run(app core.App, kind Kind, r io.Reader, dryRun bool) (*Result, error) {
 	}
 
 	headers := normalizeHeaders(rows[0])
-	if _, ok := headers["code"]; !ok {
+	_, hasCode := headers["code"]
+	_, hasExternalID := headers["external_id"]
+	_, hasEmail := headers["email"]
+	if kind == KindUsers {
+		if !hasCode && !hasExternalID && !hasEmail {
+			return nil, errors.New("CSV must have a 'code', 'external_id' or 'email' column")
+		}
+	} else if !hasCode {
 		return nil, errors.New("CSV must have a 'code' column")
 	}
 
@@ -150,7 +160,7 @@ func Run(app core.App, kind Kind, r io.Reader, dryRun bool) (*Result, error) {
 		case KindItems:
 			out = upsertItemRow(app, coll, existing, headers, row, dryRun)
 		case KindUsers:
-			out = upsertUserRow(app, coll, existing, headers, row, dryRun)
+			out = upsertUserRow(app, coll, headers, row, dryRun)
 		case KindGroups:
 			out = upsertGroupRow(app, coll, existing, headers, row, dryRun)
 		}
@@ -376,16 +386,53 @@ func upsertItemRow(app core.App, coll *core.Collection, existing map[string]*cor
 
 // ---- users ----
 
-func upsertUserRow(app core.App, coll *core.Collection, existing map[string]*core.Record,
+// findWorker returns the worker a row is about, or nil when the row is a new
+// person. The first of code, external_id and email that is filled in decides
+// (ADR 0013 rule 4). Another one that belongs to somebody else is an error: the
+// alternative is to guess which of two people the file means.
+func findWorker(app core.App, code, externalID, email string) (*core.Record, error) {
+	var match *core.Record
+	decidedBy := ""
+	for _, key := range []struct{ field, value string }{
+		{"code", code}, {"external_id", externalID}, {"email", email},
+	} {
+		if key.value == "" {
+			continue
+		}
+		var found *core.Record
+		recs, err := app.FindRecordsByFilter("users", key.field+":lower = {:v}", "", 1, 0,
+			dbx.Params{"v": strings.ToLower(key.value)})
+		if err != nil {
+			return nil, fmt.Errorf("look up %s %q: %w", key.field, key.value, err)
+		}
+		if len(recs) > 0 {
+			found = recs[0]
+		}
+		if decidedBy == "" {
+			decidedBy, match = key.field, found
+			continue
+		}
+		if found != nil && (match == nil || match.Id != found.Id) {
+			whose := "nobody"
+			if match != nil {
+				whose = "worker " + match.GetString("code")
+			}
+			return nil, fmt.Errorf("the %s in this row belongs to %s, but the %s belongs to worker %s",
+				decidedBy, whose, key.field, found.GetString("code"))
+		}
+	}
+	return match, nil
+}
+
+func upsertUserRow(app core.App, coll *core.Collection,
 	headers map[string]int, row []string, dryRun bool) RowResult {
 
 	code := csvCol(headers, row, "code")
 	name := csvCol(headers, row, "name")
+	externalID := csvCol(headers, row, "external_id")
+	email := csvCol(headers, row, "email")
 
 	var errs []Error
-	if code == "" {
-		errs = append(errs, Error{Code: "MISSING_CODE", Message: "code is required"})
-	}
 	if name == "" {
 		errs = append(errs, Error{Code: "MISSING_NAME", Message: "name is required"})
 	}
@@ -396,6 +443,27 @@ func upsertUserRow(app core.App, coll *core.Collection, existing map[string]*cor
 	if role != "worker" && role != "foreman" {
 		errs = append(errs, Error{Code: "INVALID_ROLE", Message: "role must be 'worker' or 'foreman'"})
 	}
+	prev, err := findWorker(app, code, externalID, email)
+	isUpdate := prev != nil
+	switch {
+	case err != nil:
+		errs = append(errs, Error{Code: "MATCH_CONFLICT", Message: err.Error()})
+	case isUpdate:
+		code = prev.GetString("code") // an import never changes a code
+		if email == "" {
+			// A worker must have an email, so a blank cell can't mean "clear it".
+			// Another application's export has blanks here.
+			email = prev.GetString("email")
+		}
+	default:
+		// The save refuses these too; here a dry run reports them.
+		if code != "" && !codes.Valid(code) {
+			errs = append(errs, Error{Code: "INVALID_CODE", Message: workers.CodeInvalidMessage})
+		}
+		if email == "" {
+			errs = append(errs, Error{Code: "MISSING_EMAIL", Message: "a new worker needs an email"})
+		}
+	}
 	// workers.Register refuses it on save too; here a dry run reports it.
 	if workers.BadgeIsCode(csvCol(headers, row, "badge"), code) {
 		errs = append(errs, Error{Code: "BADGE_IS_CODE", Message: workers.BadgeIsCodeMessage})
@@ -403,8 +471,6 @@ func upsertUserRow(app core.App, coll *core.Collection, existing map[string]*cor
 	if len(errs) > 0 {
 		return errorRow(code, name, errs...)
 	}
-
-	prev, isUpdate := existing[code]
 
 	if dryRun {
 		// Group resolution writes to the DB (auto-creating missing groups)
@@ -442,14 +508,15 @@ func upsertUserRow(app core.App, coll *core.Collection, existing map[string]*cor
 		rec.SetPassword(pw)
 	}
 	setColumns(rec, headers, map[string]any{
-		"code":   code,
-		"name":   name,
-		"email":  csvCol(headers, row, "email"),
-		"phone":  csvCol(headers, row, "phone"),
-		"role":   role,
-		"group":  groupID,
-		"active": parseCSVBool(csvCol(headers, row, "active"), true),
-		"badge":  csvCol(headers, row, "badge"),
+		"code":        code,
+		"external_id": externalID,
+		"name":        name,
+		"email":       email,
+		"phone":       csvCol(headers, row, "phone"),
+		"role":        role,
+		"group":       groupID,
+		"active":      parseCSVBool(csvCol(headers, row, "active"), true),
+		"badge":       csvCol(headers, row, "badge"),
 	})
 
 	if err := app.Save(rec); err != nil {
@@ -461,8 +528,8 @@ func upsertUserRow(app core.App, coll *core.Collection, existing map[string]*cor
 	if isUpdate {
 		return RowResult{Code: code, Name: name, Action: ActionUpdate}
 	}
-	existing[code] = rec
-	return RowResult{Code: code, Name: name, Action: ActionInsert}
+	// The save generated the code if the row had none.
+	return RowResult{Code: rec.GetString("code"), Name: name, Action: ActionInsert}
 }
 
 // ensureGroupByCode returns the id of a groups row with the given code,

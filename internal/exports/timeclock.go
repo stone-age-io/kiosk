@@ -50,6 +50,7 @@ type PunchExportRow struct {
 	CommandID    string    `json:"command_id,omitempty"`
 	JobCode      string    `json:"job_code,omitempty"`
 	Note         string    `json:"note,omitempty"`
+	ExternalID   string    `json:"external_id,omitempty"`
 }
 
 // LoadTimeclockPunches reads time_punches under the given filters, returning
@@ -122,9 +123,10 @@ func LoadTimeclockPunches(app core.App, opts TimeclockQueryOptions) ([]PunchExpo
 	pairRows := make([]timeclock.PunchRow, 0, len(recs))
 	for _, r := range recs {
 		userID := r.GetString("user")
-		userName := ""
+		userName, externalID := "", ""
 		if u := users[userID]; u != nil {
 			userName = u.GetString("name")
+			externalID = u.GetString("external_id")
 		}
 		recordedBy := ""
 		switch r.GetString("source") {
@@ -156,6 +158,7 @@ func LoadTimeclockPunches(app core.App, opts TimeclockQueryOptions) ([]PunchExpo
 			CommandID:    r.GetString("command_id"),
 			JobCode:      r.GetString("job_code"),
 			Note:         r.GetString("note"),
+			ExternalID:   externalID,
 		})
 		pairRows = append(pairRows, timeclock.PunchRow{
 			ID:         r.Id,
@@ -174,7 +177,9 @@ func LoadTimeclockPunches(app core.App, opts TimeclockQueryOptions) ([]PunchExpo
 
 // WriteTimeclockCSV streams raw punches — THE payroll contract. Deliberately
 // no pairing, no totals, no rounding: downstream systems interpret;
-// timestamps are UTC RFC3339.
+// timestamps are UTC RFC3339. Add a column at the end only, because a payroll
+// import can read by position. external_id is the worker's employee number as
+// it is now, also on older punches: it is what payroll matches on.
 func WriteTimeclockCSV(w io.Writer, rows []PunchExportRow) error {
 	cw := csv.NewWriter(w)
 	defer cw.Flush()
@@ -183,7 +188,7 @@ func WriteTimeclockCSV(w io.Writer, rows []PunchExportRow) error {
 		"punched_at", "user_code", "user_name", "direction",
 		"source", "recorded_by", "reason", "force",
 		"kiosk_code", "location_code", "recorded_at", "punch_id",
-		"job_code", "note",
+		"job_code", "note", "external_id",
 	}); err != nil {
 		return err
 	}
@@ -197,6 +202,7 @@ func WriteTimeclockCSV(w io.Writer, rows []PunchExportRow) error {
 			r.PunchID,
 			r.JobCode,
 			r.Note,
+			r.ExternalID,
 		}); err != nil {
 			return err
 		}

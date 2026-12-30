@@ -261,7 +261,6 @@ func PublishInventoryAdjustEvent(app core.App, result *StockAdjustmentResult, so
 		AdjustmentID: result.AdjustmentID,
 		KioskCode:    id.KioskCode,
 		LocationCode: id.LocationCode,
-		ItemID:       result.ItemID,
 		ItemCode:     item.GetString("code"),
 		ItemName:     item.GetString("name"),
 		Mode:         mode,

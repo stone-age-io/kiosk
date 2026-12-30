@@ -149,6 +149,26 @@ func TestNormalizeEPC_LowercasedOnWrite(t *testing.T) {
 	}
 }
 
+func TestRegister_AUnitCodeNeverChanges(t *testing.T) {
+	app := setupApp(t)
+	NewWith(&capturedPub{}).Register(app)
+	_, created := seedItemWithInstance(t, app)
+
+	rec, err := app.FindRecordById("item_instances", created.Id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec.Set("code", "DRILL-B-1")
+	if err := app.Save(rec); err == nil || !strings.Contains(err.Error(), "can't change") {
+		t.Errorf("change a unit's code: want a refusal that says why, got %v", err)
+	}
+	rec.Set("code", "DRILL-A-1")
+	rec.Set("serial", "SN-2")
+	if err := app.Save(rec); err != nil {
+		t.Errorf("an ordinary edit was refused: %v", err)
+	}
+}
+
 func TestWriteAudit_Create_RowAndEvent(t *testing.T) {
 	app := setupApp(t)
 	_, inst := seedItemWithInstance(t, app)

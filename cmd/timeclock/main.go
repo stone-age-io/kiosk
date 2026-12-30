@@ -50,6 +50,7 @@ import (
 	"github.com/stone-age-io/kiosk/internal/scheduler"
 	"github.com/stone-age-io/kiosk/internal/timeclock"
 	"github.com/stone-age-io/kiosk/internal/ui"
+	"github.com/stone-age-io/kiosk/internal/workers"
 
 	// Kiosk-side schema (incl. the time_punches ledger) registers via init().
 	// The timeclock-only migration package — imported by this binary alone —
@@ -95,6 +96,7 @@ func main() {
 	})
 
 	pbx.EnforceEmailVisibility(app, "users", "admins")
+	workers.Register(app)
 
 	// Match-only OAuth2 guard: a worker must already exist (provisioned by the
 	// controller in managed mode, or locally in standalone) with a matching
@@ -302,6 +304,7 @@ func main() {
 		// workers come from the catalog instead and the SPA hides mutation.
 		e.Router.POST("/api/kiosk/users/import", h.UsersCSVImport)
 		e.Router.GET("/api/kiosk/users/import/template", h.UsersCSVImportTemplate)
+		e.Router.GET("/api/kiosk/users.csv", h.UsersExportCSV)
 
 		// Embedded Vue SPA; it boots, reads /api/kiosk/identity, and switches
 		// into the worker-login + self-punch experience on timeclock_virtual.

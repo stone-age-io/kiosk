@@ -71,6 +71,9 @@ type UserPayload struct {
 	Active    bool   `json:"active"`
 	// Badge is what the worker's card scans as, blank when they have none yet.
 	Badge string `json:"badge,omitempty"`
+	// ExternalID is another system's number for them, such as their employee
+	// number. A terminal needs it for its own payroll file.
+	ExternalID string `json:"external_id,omitempty"`
 }
 
 // GroupPayload is the cross-fleet view of a groups record. Code is the

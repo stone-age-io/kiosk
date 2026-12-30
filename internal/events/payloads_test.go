@@ -20,7 +20,6 @@ func TestBuildTransactionCompletePayload_KeyShape(t *testing.T) {
 		TransactionID: "tx-1",
 		KioskCode:     "KIOSK-A",
 		LocationCode:  "WEST",
-		UserID:        "user-1",
 		UserCode:      "EMP-1",
 		UserGroup:     "electrical",
 		StartedAt:     time.Date(2026, 5, 1, 12, 0, 0, 0, time.UTC),
@@ -34,7 +33,7 @@ func TestBuildTransactionCompletePayload_KeyShape(t *testing.T) {
 
 	want := []string{
 		"transaction_id", "kiosk_code", "location_code",
-		"user_id", "user_code", "user_group",
+		"user_code", "user_group",
 		"started_at", "completed_at", "ts",
 		"lines_count", "checked_out", "returned", "consumed",
 	}
@@ -60,10 +59,8 @@ func TestBuildItemActionPayload_KeyShape(t *testing.T) {
 		LineID:        "line-1",
 		KioskCode:     "KIOSK-A",
 		LocationCode:  "WEST",
-		UserID:        "user-1",
 		UserCode:      "EMP-1",
 		UserGroup:     "electrical",
-		ItemID:        "item-1",
 		ItemCode:      "HAMMER",
 		ItemName:      "Hammer",
 		Action:        "checkout",
@@ -77,8 +74,8 @@ func TestBuildItemActionPayload_KeyShape(t *testing.T) {
 	want := []string{
 		"transaction_id", "line_id",
 		"kiosk_code", "location_code",
-		"user_id", "user_code", "user_group",
-		"item_id", "item_code", "item_name",
+		"user_code", "user_group",
+		"item_code", "item_name",
 		"action", "qty", "serial", "uncorrelated",
 		"original_checkout_user_code", "item_instance_id",
 		"completed_at", "ts",
@@ -93,6 +90,25 @@ func TestBuildItemActionPayload_KeyShape(t *testing.T) {
 	}
 	if got["uncorrelated"] != false {
 		t.Errorf("uncorrelated: got %v", got["uncorrelated"])
+	}
+}
+
+// A record id means something in one database only, so no event names a person
+// or an item by one (ADR 0013 rule 6 in platform-docs).
+func TestPayloads_NameNoPersonOrItemByID(t *testing.T) {
+	for name, payload := range map[string]map[string]any{
+		"transaction.complete": BuildTransactionCompletePayload(TransactionCompleteInput{}),
+		"item.action":          BuildItemActionPayload(ItemActionInput{}),
+		"inventory.adjust":     BuildInventoryAdjustPayload(InventoryAdjustInput{}),
+		"checkout.admin_close": BuildAdminClosePayload(AdminCloseInput{}),
+		"timeclock.punch":      BuildTimeclockPunchPayload(TimeclockPunchInput{}),
+		"instance.lifecycle":   BuildInstanceLifecyclePayload(InstanceLifecycleInput{}),
+	} {
+		for _, key := range []string{"user_id", "item_id"} {
+			if _, ok := payload[key]; ok {
+				t.Errorf("%s carries %s", name, key)
+			}
+		}
 	}
 }
 

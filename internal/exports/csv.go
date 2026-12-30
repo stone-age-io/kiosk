@@ -196,3 +196,32 @@ func WriteTransactionsCSV(app core.App, w io.Writer, opts TransactionsOptions) e
 	}
 	return nil
 }
+
+// WriteUsersCSV streams the people here in the four columns that another
+// application's import reads (ADR 0013 rule 4), so one person keeps one code in
+// both. It leaves the badge out on purpose: a badge is a secret, and two
+// readers can report one card as two different values.
+func WriteUsersCSV(app core.App, w io.Writer) error {
+	users, err := app.FindRecordsByFilter("users", "active = true", "code", 0, 0)
+	if err != nil {
+		return fmt.Errorf("find users: %w", err)
+	}
+
+	cw := csv.NewWriter(w)
+	defer cw.Flush()
+
+	if err := cw.Write([]string{"code", "external_id", "name", "email"}); err != nil {
+		return err
+	}
+	for _, u := range users {
+		if err := writeRow(cw, []string{
+			u.GetString("code"),
+			u.GetString("external_id"),
+			u.GetString("name"),
+			u.GetString("email"),
+		}); err != nil {
+			return err
+		}
+	}
+	return nil
+}

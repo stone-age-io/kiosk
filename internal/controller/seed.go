@@ -95,7 +95,7 @@ func RegisterSeedCommand(app *pocketbase.PocketBase, cfg *config.Config) {
 		},
 	}
 	cmd.Flags().String("items", "", "path to items CSV (columns: code,name,type,tracking_mode,unit,category,active,notes)")
-	cmd.Flags().String("users", "", "path to users CSV (columns: code,name,email,role,group,active)")
+	cmd.Flags().String("users", "", "path to users CSV (columns: code,external_id,name,email,phone,role,group,active,badge)")
 	cmd.Flags().String("groups", "", "path to groups CSV (columns: code,name,contact_email,contact_phone,notes,active)")
 	cmd.Flags().Bool("no-publish", false, "import locally only; skip JetStream KV fan-out")
 	app.RootCmd.AddCommand(cmd)

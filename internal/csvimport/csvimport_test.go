@@ -9,6 +9,9 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 
+	"github.com/stone-age-io/kiosk/internal/exports"
+	"github.com/stone-age-io/kiosk/internal/workers"
+
 	// Side-effect: register kiosk-side migrations including the groups
 	// collection that the users importer auto-resolves against.
 	_ "github.com/stone-age-io/kiosk/migrations"
@@ -613,4 +616,110 @@ func TestRun_Users_BadgeColumn(t *testing.T) {
 		}
 	}
 	want("")
+}
+
+// A row finds an existing worker by the first of code, external_id and email
+// that is filled in, and never changes their code.
+func TestRun_Users_FindsTheSamePerson(t *testing.T) {
+	app := setupApp(t)
+	workers.Register(app)
+	run := func(dryRun bool, lines ...string) *Result {
+		t.Helper()
+		result, err := Run(app, KindUsers, strings.NewReader(strings.Join(lines, "\n")), dryRun)
+		if err != nil {
+			t.Fatalf("Run: %v", err)
+		}
+		return result
+	}
+	first := run(false, "code,external_id,name,email",
+		"W1,E1,Alex,alex@example.com",
+		"W2,E2,Blair,blair@example.com")
+	if first.RowsInserted != 2 {
+		t.Fatalf("seed: %+v", first.Rows)
+	}
+
+	const header = "code,external_id,name,email"
+	for _, tc := range []struct{ name, row, code, action, err string }{
+		{"by code, in another case", "w1,E1,Alex,alex@example.com", "W1", ActionUpdate, ""},
+		{"by external_id", ",E1,Alex,", "W1", ActionUpdate, ""},
+		{"by email", ",,Alex,ALEX@example.com", "W1", ActionUpdate, ""},
+		{"a changed employee number", "W1,E9,Alex,alex@example.com", "W1", ActionUpdate, ""},
+		{"a code and another person's number", "W1,E2,Alex,", "W1", ActionError, "MATCH_CONFLICT"},
+		{"a number and another person's email", ",E1,Alex,blair@example.com", "", ActionError, "MATCH_CONFLICT"},
+		{"a new code and a known person's email", "W7,,Alex,alex@example.com", "W7", ActionError, "MATCH_CONFLICT"},
+		{"a new person with a bad code", "W 7,,Casey,casey@example.com", "W 7", ActionError, "INVALID_CODE"},
+		{"a new person with no email", ",E7,Casey,", "", ActionError, "MISSING_EMAIL"},
+	} {
+		// A dry run says what the real run would do.
+		got := run(true, header, tc.row).Rows[0]
+		if got.Code != tc.code || got.Action != tc.action {
+			t.Errorf("%s: got %+v, want %s on %q", tc.name, got, tc.action, tc.code)
+		}
+		if tc.err != "" && (len(got.Errors) != 1 || got.Errors[0].Code != tc.err) {
+			t.Errorf("%s: errors = %+v, want %s", tc.name, got.Errors, tc.err)
+		}
+	}
+
+	// Another application's file can have people with no email. Theirs stays.
+	if r := run(false, header, "W1,E1,Alex,"); r.RowsUpdated != 1 {
+		t.Fatalf("a blank email: %+v", r.Rows)
+	}
+	if _, err := app.FindAuthRecordByEmail("users", "alex@example.com"); err != nil {
+		t.Errorf("a blank email cell changed Alex's email: %v", err)
+	}
+
+	// A payroll file with no code column renames nobody and gives a new person a code.
+	result := run(false, "external_id,name,email", "E1,Alex Lee,alex@example.com", "E3,Casey,casey@example.com")
+	if result.RowsUpdated != 1 || result.RowsInserted != 1 {
+		t.Fatalf("payroll file: %+v", result.Rows)
+	}
+	if got := result.Rows[0].Code; got != "W1" {
+		t.Errorf("Alex's code = %q, want W1", got)
+	}
+	if generated := result.Rows[1].Code; len(generated) != 7 {
+		t.Errorf("Casey's code = %q, want a generated one", generated)
+	}
+}
+
+// One application's export is the next one's import, and codes survive it.
+func TestRun_Users_ReadsAnotherApplicationsExport(t *testing.T) {
+	from, to := setupApp(t), setupApp(t)
+	workers.Register(from)
+	workers.Register(to)
+	seed := "code,external_id,name,email,badge,active\n" +
+		",E1,Alex,alex@example.com,CARD-1,true\n" +
+		"W2,,Blair,blair@example.com,CARD-2,true\n" +
+		"W3,E3,Gone,gone@example.com,CARD-3,false"
+	if r, err := Run(from, KindUsers, strings.NewReader(seed), false); err != nil || r.RowsInserted != 3 {
+		t.Fatalf("seed: %v, %+v", err, r)
+	}
+
+	var file bytes.Buffer
+	if err := exports.WriteUsersCSV(from, &file); err != nil {
+		t.Fatalf("export: %v", err)
+	}
+	if text := file.String(); strings.Contains(text, "CARD") || strings.Contains(text, "Gone") {
+		t.Errorf("the export has a badge or a deactivated worker:\n%s", text)
+	}
+	exported := file.String()
+	for pass, want := range []struct{ inserted, updated int }{{2, 0}, {0, 2}} {
+		r, err := Run(to, KindUsers, strings.NewReader(exported), false)
+		if err != nil || r.RowsInserted != want.inserted || r.RowsUpdated != want.updated {
+			t.Fatalf("import %d: %v, %+v", pass+1, err, r)
+		}
+	}
+	for _, email := range []string{"alex@example.com", "blair@example.com"} {
+		a, err := from.FindAuthRecordByEmail("users", email)
+		if err != nil {
+			t.Fatal(err)
+		}
+		b, err := to.FindAuthRecordByEmail("users", email)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if a.GetString("code") != b.GetString("code") || a.GetString("external_id") != b.GetString("external_id") {
+			t.Errorf("%s: %q/%q became %q/%q", email, a.GetString("code"), a.GetString("external_id"),
+				b.GetString("code"), b.GetString("external_id"))
+		}
+	}
 }

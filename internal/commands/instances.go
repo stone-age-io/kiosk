@@ -78,14 +78,14 @@ func (d *Dispatcher) handleInstanceCreate(_ context.Context, payload []byte) Rep
 	return Reply{Success: true, Data: out.Result}
 }
 
-// instanceEditRequest covers cosmetic-only field updates. Nil-able fields
+// instanceEditRequest covers cosmetic-only field updates. It has no new code
+// for the unit, because a code never changes. Nil-able fields
 // distinguish "leave alone" from "set empty"; the controller endpoint
 // passes through only fields the SPA explicitly touched. No command_id —
 // cosmetic edits don't audit so there's nothing to dedupe on. A retry
 // just overwrites with the same values.
 type instanceEditRequest struct {
 	InstanceCode string  `json:"instance_code"`
-	Code         *string `json:"code,omitempty"`
 	Serial       *string `json:"serial,omitempty"`
 	RFIDEPC      *string `json:"rfid_epc,omitempty"`
 	Notes        *string `json:"notes,omitempty"`
@@ -101,12 +101,11 @@ func (d *Dispatcher) handleInstanceEdit(_ context.Context, payload []byte) Reply
 	if req.InstanceCode == "" {
 		return Reply{Success: false, Error: "instance_code is required"}
 	}
-	if req.Code == nil && req.Serial == nil && req.RFIDEPC == nil && req.Notes == nil && req.EnclosureID == nil {
+	if req.Serial == nil && req.RFIDEPC == nil && req.Notes == nil && req.EnclosureID == nil {
 		return Reply{Success: false, Error: "at least one field is required"}
 	}
 	result, err := instances.PerformEdit(d.app, instances.EditInput{
 		InstanceCode: req.InstanceCode,
-		Code:         req.Code,
 		Serial:       req.Serial,
 		RFIDEPC:      req.RFIDEPC,
 		Notes:        req.Notes,
